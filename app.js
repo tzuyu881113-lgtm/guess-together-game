@@ -224,8 +224,8 @@
 
     if (p === 'gemini') {
       els.aiModelSelect.innerHTML = `
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（低用量）</option>
-        <option value="gemini-3.5-flash">gemini-3.5-flash（標準・推理更強）</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（極速省額度）</option>
+        <option value="gemini-3.5-flash">gemini-3.5-flash（標準）</option>
       `;
       if (!aiConfig.model.startsWith('gemini-3.5')) aiConfig.model = 'gemini-3.5-flash-lite';
     } else if (p === 'groq') {
@@ -241,8 +241,6 @@
   function updateAiHostLabel() {
     if (aiConfig.provider === 'offline' || !aiConfig.apiKey.trim()) {
       state.aiHostLabel = '離線規則引擎（0 用量）';
-    } else if (aiConfig.provider === 'gemini' && state.settings.gameType === 'turtle') {
-      state.aiHostLabel = 'Copilot (gemini-3.5-flash)';
     } else {
       state.aiHostLabel = `Copilot (${aiConfig.model})`;
     }
@@ -768,7 +766,7 @@
     renderChat();
 
     const useRealAi = aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5;
-    const delayMs = useRealAi ? 1350 : 350;
+    const delayMs = useRealAi ? (state.players.length > 1 ? 450 : 50) : 150;
 
     clearTimeout(batchTimer);
     batchTimer = setTimeout(flushAiBatch, delayMs);
@@ -860,23 +858,29 @@
     const userPrompt = `最近對話：\n${recentHistory || '無'}\n\n最新輸入：${newInputs}`;
 
     if (aiConfig.provider === 'gemini') {
-      const effectiveModel = (state.settings.gameType === 'turtle' && aiConfig.model === 'gemini-3.5-flash-lite')
-        ? 'gemini-3.5-flash'
-        : aiConfig.model;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(effectiveModel)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
-      const res = await fetch(url, {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
+      const makeBody = (withThinkingOff) => JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: state.settings.gameType === 'turtle' ? 0.2 : 0.4,
+          maxOutputTokens: 160,
+          responseMimeType: 'application/json',
+          ...(withThinkingOff ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        },
+      });
+      let res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: state.settings.gameType === 'turtle' ? 0.2 : 0.4,
-            maxOutputTokens: 260,
-            responseMimeType: 'application/json',
-          },
-        }),
+        body: makeBody(true),
       });
+      if (res.status === 400) {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: makeBody(false),
+        });
+      }
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData?.error?.message || `HTTP ${res.status}`);
@@ -1129,7 +1133,7 @@
 
     const isTurtle = state.settings.gameType === 'turtle';
     els.gametypeDesc.textContent = isTurtle
-      ? '系統提供事件摘要，雙方透過是非題向 Copilot 釐清脈絡並還原根本原因（海龜湯模式，自動使用較強推理模型）。'
+      ? '系統提供事件摘要，雙方透過是非題向 Copilot 釐清脈絡並還原根本原因（海龜湯模式）。'
       : '系統鎖定目標規格（不公開主題），雙方透過提問逐步收斂條件（20 問模式）。';
 
     els.twentyqOptions.classList.toggle('hidden', isTurtle);
