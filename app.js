@@ -225,7 +225,7 @@
     if (p === 'gemini') {
       els.aiModelSelect.innerHTML = `
         <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（低用量）</option>
-        <option value="gemini-3.5-flash">gemini-3.5-flash（標準）</option>
+        <option value="gemini-3.5-flash">gemini-3.5-flash（標準・推理更強）</option>
       `;
       if (!aiConfig.model.startsWith('gemini-3.5')) aiConfig.model = 'gemini-3.5-flash-lite';
     } else if (p === 'groq') {
@@ -241,6 +241,8 @@
   function updateAiHostLabel() {
     if (aiConfig.provider === 'offline' || !aiConfig.apiKey.trim()) {
       state.aiHostLabel = '離線規則引擎（0 用量）';
+    } else if (aiConfig.provider === 'gemini' && state.settings.gameType === 'turtle') {
+      state.aiHostLabel = 'Copilot (gemini-3.5-flash)';
     } else {
       state.aiHostLabel = `Copilot (${aiConfig.model})`;
     }
@@ -294,6 +296,7 @@
         if (state.settings.gameType === 'turtle' && state.settings.timePerRound === 90) {
           state.settings.timePerRound = 180;
         }
+        updateAiHostLabel();
         broadcastState();
         renderWaitingRoom();
       });
@@ -834,24 +837,33 @@
         '你是「20問猜謎」繁體中文主持人。嚴格遵守：絕對不可說出答案字眼，也「禁止」主動補充任何玩家沒問到的額外線索、分類、字數或提示！',
         `秘密答案：${question.answer}（分類：${question.category}，特徵：${(question.tags || []).join('、')}）`,
         '你只能針對玩家問的條件簡短回答是／不是／部分是／無關，最多20字，不要主動給提示。',
-        '回傳嚴格 JSON：{"verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100數字,"reply":"20字內極簡回覆，不額外洩漏線索"}',
+        '回傳嚴格 JSON：{"check":"內部核對(15字)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100數字,"reply":"20字內極簡回覆，不額外洩漏線索"}',
         '只有當玩家明確猜中答案時 verdict 才設為 "solved"。',
       ].join('\n');
     } else {
       systemPrompt = [
-        '你是「海龜湯」繁體中文主持人。嚴格遵守：只針對玩家的是非題簡短回答是／不是／部分是／無關，絕對「禁止」主動補充沒問到的線索、劇透或給方向提示！',
-        `湯面：${question.surface}`,
-        `湯底真相：${question.truth}`,
-        `破案核心：${(question.keyFacts || []).join(' / ')}`,
-        '回傳嚴格 JSON：{"verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度,"reply":"20字內極簡回答，不主動提示"}',
-        '只有當玩家已說出核心真相的主要原因時，才將 verdict 設為 "solved"。',
+        '你是邏輯極度嚴謹的「海龜湯」繁體中文裁判。你必須嚴格以【湯底真相】作為唯一事實基準，絕不可腦補湯底沒寫的劇情，也禁止主動劇透玩家沒問到的線索！',
+        `【湯面】：${question.surface}`,
+        `【湯底真相】：${question.truth}`,
+        `【破案核心要素】：${(question.keyFacts || []).join('；')}`,
+        '【裁判規則】：',
+        '1. 先在 check 欄位核對玩家提問與【湯底真相】的邏輯關係。',
+        '2. 符合湯底或邏輯必然成立 -> verdict="yes"；與湯底矛盾 -> verdict="no"；湯底未提及且不影響破案 -> verdict="irrelevant"。',
+        '3. 若玩家一次問多件事且有對有錯，或只講對一半 -> verdict="partial"，reply 簡短指出哪部分符合、哪部分不符（不劇透）。',
+        '4. 若玩家命中重要核心詞彙但尚未說出完整因果 -> verdict="close"。',
+        '5. 只有當玩家清楚說出【破案核心要素】的主要因果時 -> verdict="solved"（絕不可對無關猜測誤判 solved）。',
+        '6. reply 限 25 字內、語氣冷靜精準，不可主動給未問到的提示。',
+        '回傳嚴格 JSON：{"check":"內部邏輯比對(25字內)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度,"reply":"25字內精準裁判回覆"}',
       ].join('\n');
     }
 
     const userPrompt = `最近對話：\n${recentHistory || '無'}\n\n最新輸入：${newInputs}`;
 
     if (aiConfig.provider === 'gemini') {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
+      const effectiveModel = (state.settings.gameType === 'turtle' && aiConfig.model === 'gemini-3.5-flash-lite')
+        ? 'gemini-3.5-flash'
+        : aiConfig.model;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(effectiveModel)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -859,8 +871,8 @@
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
           generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 120,
+            temperature: state.settings.gameType === 'turtle' ? 0.2 : 0.4,
+            maxOutputTokens: 260,
             responseMimeType: 'application/json',
           },
         }),
@@ -881,8 +893,8 @@
         },
         body: JSON.stringify({
           model: aiConfig.model,
-          temperature: 0.5,
-          max_tokens: 120,
+          temperature: state.settings.gameType === 'turtle' ? 0.2 : 0.4,
+          max_tokens: 260,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: systemPrompt },
@@ -1117,7 +1129,7 @@
 
     const isTurtle = state.settings.gameType === 'turtle';
     els.gametypeDesc.textContent = isTurtle
-      ? '系統提供事件摘要，雙方透過是非題向 Copilot 釐清脈絡並還原根本原因（海龜湯模式）。'
+      ? '系統提供事件摘要，雙方透過是非題向 Copilot 釐清脈絡並還原根本原因（海龜湯模式，自動使用較強推理模型）。'
       : '系統鎖定目標規格（不公開主題），雙方透過提問逐步收斂條件（20 問模式）。';
 
     els.twentyqOptions.classList.toggle('hidden', isTurtle);
