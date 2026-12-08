@@ -52,7 +52,6 @@
   </div>
 
   <div class="app-shell">
-    <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">W</div>
@@ -75,7 +74,6 @@
       </div>
     </header>
 
-    <!-- SCREEN 1: HOME / LOBBY -->
     <main id="screen-lobby" class="screen active">
       <section class="hero-card panel">
         <div class="profile-row">
@@ -96,9 +94,7 @@
               <h2>建立協作空間</h2>
             </div>
             <p class="muted small">建立 6 碼空間 ID 並邀請同事加入，主持端可設定共用 AI 助理（低用量模式）。</p>
-            <button id="create-room-btn" class="btn btn-primary" type="button">
-              建立新空間
-            </button>
+            <button id="create-room-btn" class="btn btn-primary" type="button">建立新空間</button>
           </div>
 
           <div class="lobby-box">
@@ -110,9 +106,7 @@
               <label for="room-code-input">空間 ID</label>
               <input id="room-code-input" type="text" maxlength="10" placeholder="輸入 6 位數空間代碼" autocomplete="off" />
             </div>
-            <button id="join-room-btn" class="btn btn-secondary" type="button">
-              連線加入
-            </button>
+            <button id="join-room-btn" class="btn btn-secondary" type="button">連線加入</button>
           </div>
         </div>
 
@@ -120,10 +114,8 @@
       </section>
     </main>
 
-    <!-- SCREEN 2: WAITING ROOM -->
     <main id="screen-waiting" class="screen">
       <section class="waiting-grid">
-        <!-- Left: Room & Players -->
         <div class="panel card">
           <div class="room-banner">
             <div>
@@ -139,9 +131,7 @@
           <h3 class="section-title">與會成員</h3>
           <div id="players-list" class="players-list"></div>
 
-          <div class="waiting-hint" id="waiting-hint">
-            等待協作者連線中…（主持端也可直接啟動單人測試）
-          </div>
+          <div class="waiting-hint" id="waiting-hint">等待協作者連線中…（主持端也可直接啟動單人測試）</div>
 
           <div class="waiting-footer">
             <button id="leave-room-btn" class="btn btn-ghost" type="button">離開空間</button>
@@ -149,7 +139,6 @@
           </div>
         </div>
 
-        <!-- Right: Game & AI Settings -->
         <div class="panel card">
           <h3 class="section-title">議題參數設定 <span id="settings-lock-note" class="muted small"></span></h3>
 
@@ -203,7 +192,6 @@
             </div>
           </div>
 
-          <!-- AI Host Panel (Host only) -->
           <div id="ai-config-box" class="ai-config-box">
             <div class="ai-config-header">
               <span class="badge badge-primary">Copilot 助理設定（低用量）</span>
@@ -249,9 +237,7 @@
       </section>
     </main>
 
-    <!-- SCREEN 3: GAME ARENA -->
     <main id="screen-game" class="screen">
-      <!-- Score & Timer Bar -->
       <section class="game-hud panel">
         <div class="hud-players" id="hud-players"></div>
 
@@ -268,12 +254,10 @@
         <div class="hud-mode-badge" id="hud-mode-badge">規格推導</div>
       </section>
 
-      <!-- Main Split: Ticket Details + Discussion Thread -->
       <section class="game-arena">
-        <!-- Left: Ticket Area -->
         <div class="question-panel panel">
           <div class="question-top">
-            <span id="q-category" class="badge badge-primary">分類</span>
+            <span id="q-category" class="badge badge-primary">機密目標</span>
             <span id="q-meta" class="muted small">討論則數：0</span>
           </div>
 
@@ -284,7 +268,6 @@
             </div>
           </div>
 
-          <!-- Convergence / Progress Meter -->
           <div class="heat-box">
             <div class="heat-header">
               <span id="heat-label" class="small">收斂進度</span>
@@ -295,14 +278,10 @@
             </div>
           </div>
 
-          <!-- Reference Notes (Hints) -->
           <div class="hints-box" id="hints-box">
-            <div class="hint-chip locked" id="hint-0">補充說明 1（尚未展開）</div>
-            <div class="hint-chip locked" id="hint-1">補充說明 2（尚未展開）</div>
-            <div class="hint-chip locked" id="hint-2">補充說明 3（尚未展開）</div>
+            <div class="hint-chip locked" id="hint-0">緊急補充說明（限 1 次，尚未展開）</div>
           </div>
 
-          <!-- Round Result Overlay Banner -->
           <div id="round-overlay" class="round-overlay hidden">
             <div class="round-overlay-content">
               <span id="round-result-emoji" class="badge badge-accent">已結案</span>
@@ -320,7 +299,6 @@
           </div>
         </div>
 
-        <!-- Right: Discussion Thread -->
         <div class="chat-panel panel">
           <div class="chat-header">
             <h3>即時討論串 (Thread)</h3>
@@ -331,7 +309,6 @@
 
           <div id="ai-typing" class="ai-typing hidden">Copilot 助理正在整理回覆…</div>
 
-          <!-- Quick Ask Chips -->
           <div id="quick-chips" class="quick-chips"></div>
 
           <form id="guess-form" class="guess-form" autocomplete="off">
@@ -342,7 +319,6 @@
       </section>
     </main>
 
-    <!-- SCREEN 4: SUMMARY -->
     <main id="screen-result" class="screen">
       <section class="result-card panel">
         <div class="result-trophy" id="final-trophy">DONE</div>

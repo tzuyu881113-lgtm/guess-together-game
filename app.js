@@ -77,7 +77,7 @@
     heatLabel: $('heat-label'),
     heatStatus: $('heat-status'),
     heatBarFill: $('heat-bar-fill'),
-    hintChips: [$('hint-0'), $('hint-1'), $('hint-2')],
+    hintChips: [$('hint-0')],
     roundOverlay: $('round-overlay'),
     roundResultEmoji: $('round-result-emoji'),
     roundResultTitle: $('round-result-title'),
@@ -638,9 +638,9 @@
     state.skipVotes = [];
 
     if (state.settings.gameType === 'twentyq') {
-      pushAiMessage('partial', `Ticket #${state.roundIndex + 1} 已建檔（分類：${q.category}）。請開始提問或直接提交結論。`);
+      pushAiMessage('partial', `Ticket #${state.roundIndex + 1} 已建檔，目標保密中。請開始提問或直接提交結論。`);
     } else {
-      pushAiMessage('partial', `RCA 工單《${q.title}》已建立，請檢閱左側摘要並提出是非問題釐清根因。`);
+      pushAiMessage('partial', `RCA 工單《${q.title}》已建立，請檢閱左側摘要並提出是非問題。`);
     }
 
     broadcastState();
@@ -692,9 +692,9 @@
 
       queueForAiHost({ player, text: rawText });
     } else if (action.type === 'REQUEST_HINT' && state.phase === 'playing') {
-      if (state.unlockedHints < 3) {
-        state.unlockedHints += 1;
-        pushSystemMessage(`${player.name} 展開了補充說明 #${state.unlockedHints}`);
+      if (state.unlockedHints < 1) {
+        state.unlockedHints = 1;
+        pushSystemMessage(`${player.name} 展開了緊急補充說明`);
         broadcastState();
         renderGameHudAndMeters();
         renderChat();
@@ -831,21 +831,20 @@
     let systemPrompt = '';
     if (state.settings.gameType === 'twentyq') {
       systemPrompt = [
-        '你是機智有趣的「20問猜謎」繁體中文主持人，語氣自然俐落、避免使用過多誇張表情符號。絕對不能直接說出答案字眼！',
+        '你是「20問猜謎」繁體中文主持人。嚴格遵守：絕對不可說出答案字眼，也「禁止」主動補充任何玩家沒問到的額外線索、分類、字數或提示！',
         `秘密答案：${question.answer}（分類：${question.category}，特徵：${(question.tags || []).join('、')}）`,
-        '根據玩家最新提問/猜測，回傳嚴格 JSON：',
-        '{"verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100數字,"reply":"35字內自然回應並給微妙方向提示"}',
-        '只有當玩家明確猜中答案概念時 verdict 才設為 "solved"。',
+        '你只能針對玩家問的條件簡短回答是／不是／部分是／無關，最多20字，不要主動給提示。',
+        '回傳嚴格 JSON：{"verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100數字,"reply":"20字內極簡回覆，不額外洩漏線索"}',
+        '只有當玩家明確猜中答案時 verdict 才設為 "solved"。',
       ].join('\n');
     } else {
       systemPrompt = [
-        '你是「海龜湯」繁體中文主持人，語氣沉穩帶點機智、不用過多表情符號。不可直接劇透完整湯底，只回答提問並引導。',
+        '你是「海龜湯」繁體中文主持人。嚴格遵守：只針對玩家的是非題簡短回答是／不是／部分是／無關，絕對「禁止」主動補充沒問到的線索、劇透或給方向提示！',
         `湯面：${question.surface}`,
         `湯底真相：${question.truth}`,
         `破案核心：${(question.keyFacts || []).join(' / ')}`,
-        '根據玩家提問或推理，回傳嚴格 JSON：',
-        '{"verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度,"reply":"40字內回應(是/不是/很接近並微引導)"}',
-        '當玩家已經說出核心真相的主要原因時，將 verdict 設為 "solved"！',
+        '回傳嚴格 JSON：{"verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度,"reply":"20字內極簡回答，不主動提示"}',
+        '只有當玩家已說出核心真相的主要原因時，才將 verdict 設為 "solved"。',
       ].join('\n');
     }
 
@@ -860,8 +859,8 @@
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
           generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 160,
+            temperature: 0.5,
+            maxOutputTokens: 120,
             responseMimeType: 'application/json',
           },
         }),
@@ -882,8 +881,8 @@
         },
         body: JSON.stringify({
           model: aiConfig.model,
-          temperature: 0.7,
-          max_tokens: 160,
+          temperature: 0.5,
+          max_tokens: 120,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: systemPrompt },
@@ -908,7 +907,7 @@
     return {
       verdict: VERDICT_META[parsed.verdict] ? parsed.verdict : 'partial',
       heat: Number(parsed.heat ?? state.heat),
-      reply: String(parsed.reply || '收到，請繼續縮小範圍。').slice(0, 90),
+      reply: String(parsed.reply || '收到。').slice(0, 60),
     };
   }
 
@@ -945,13 +944,13 @@
     if (state.settings.gameType === 'twentyq') {
       const t = question.traits || {};
       const checks = [
-        { re: /吃|食物|料理|美食|喝|飲料/, val: t.edible || t.drink, yes: '確認符合：這屬於可食用品項。', no: '已排除：這不是吃的東西。' },
-        { re: /飲料|喝/, val: t.drink, yes: '確認符合：屬於飲品類別。', no: '已排除：不是飲品。' },
-        { re: /活|動物|生物|會動/, val: t.alive, yes: '確認符合：這是活的生物。', no: '已排除：非生命體。' },
-        { re: /甜/, val: t.sweet, yes: '確認符合：通常偏甜。', no: '已排除：不是甜的。' },
-        { re: /台灣|夜市/, val: t.taiwan, yes: '確認符合：與台灣高度相關。', no: '關聯度不高，可往其他方向想。' },
-        { re: /大|比手機大/, val: t.big, yes: '確認符合：體積明顯大於手機。', no: '已排除：體積不大。' },
-        { re: /人造|發明|買/, val: t.humanMade, yes: '確認符合：屬於人造物。', no: '已排除：偏向自然界產物。' },
+        { re: /吃|食物|料理|美食|喝|飲料/, val: t.edible || t.drink, yes: '是。', no: '不是。' },
+        { re: /飲料|喝/, val: t.drink, yes: '是。', no: '不是。' },
+        { re: /活|動物|生物|會動/, val: t.alive, yes: '是。', no: '不是。' },
+        { re: /甜/, val: t.sweet, yes: '是。', no: '不是。' },
+        { re: /台灣|夜市/, val: t.taiwan, yes: '是。', no: '不是。' },
+        { re: /大|比手機大/, val: t.big, yes: '是。', no: '不是。' },
+        { re: /人造|發明|買/, val: t.humanMade, yes: '是。', no: '不是。' },
       ];
 
       for (const c of checks) {
@@ -963,50 +962,26 @@
 
       const hits = (question.tags || []).filter((tag) => norm.includes(normalize(tag)));
       if (hits.length > 0) {
-        return {
-          verdict: 'close',
-          heat: Math.min(92, state.heat + 20),
-          reply: `命中關鍵特徵「${hits[0]}」，方向非常接近。`,
-        };
+        return { verdict: 'close', heat: Math.min(92, state.heat + 18), reply: '方向接近。' };
       }
 
       const ans = normalize(question.answer);
       const common = [...norm].filter((ch) => ans.includes(ch)).length;
       if (common >= 1 && norm.length <= 8) {
-        return {
-          verdict: 'close',
-          heat: Math.min(95, state.heat + 22),
-          reply: '字詞已有部分重疊，非常接近最終結論。',
-        };
+        return { verdict: 'close', heat: Math.min(95, state.heat + 20), reply: '非常接近。' };
       }
 
-      return {
-        verdict: 'no',
-        heat: Math.min(80, state.heat + 4),
-        reply: '尚未命中核心條件，可點擊下方快速提問或展開補充說明。',
-      };
+      return { verdict: 'no', heat: Math.min(80, state.heat + 3), reply: '不符合。' };
     } else {
       const kws = question.keywords || [];
       const hits = kws.filter((kw) => norm.includes(normalize(kw)));
       if (hits.length >= 2) {
-        return {
-          verdict: 'solved',
-          heat: 100,
-          reply: `已命中關鍵要素（${hits.join('、')}），確認還原根因。`,
-        };
+        return { verdict: 'solved', heat: 100, reply: '已確認核心根因，結案。' };
       }
       if (hits.length === 1) {
-        return {
-          verdict: 'close',
-          heat: Math.min(88, state.heat + 28),
-          reply: `關鍵突破：「${hits[0]}」為核心線索之一，請順此方向推導。`,
-        };
+        return { verdict: 'close', heat: Math.min(88, state.heat + 25), reply: '接近核心方向。' };
       }
-      return {
-        verdict: 'irrelevant',
-        heat: Math.min(70, state.heat + 5),
-        reply: '此方向與主因關聯較低，建議改問其他條件（貼上 Gemini API Key 可啟用完整自由問答）。',
-      };
+      return { verdict: 'irrelevant', heat: Math.min(70, state.heat + 4), reply: '非關鍵條件。' };
     }
   }
 
@@ -1143,7 +1118,7 @@
     const isTurtle = state.settings.gameType === 'turtle';
     els.gametypeDesc.textContent = isTurtle
       ? '系統提供事件摘要，雙方透過是非題向 Copilot 釐清脈絡並還原根本原因（海龜湯模式）。'
-      : '系統鎖定目標規格，雙方透過提問逐步收斂條件，Copilot 即時回饋符合度（20 問模式）。';
+      : '系統鎖定目標規格（不公開主題），雙方透過提問逐步收斂條件（20 問模式）。';
 
     els.twentyqOptions.classList.toggle('hidden', isTurtle);
     els.categorySelect.value = state.settings.category;
@@ -1181,7 +1156,7 @@
     els.hudModeBadge.textContent = isTurtle ? '根因分析 (RCA)' : '規格推導 (20Q)';
     els.aiModeTag.textContent = state.aiHostLabel;
     els.roundPill.textContent = `Ticket #${state.roundIndex + 1} / ${state.deck.length}`;
-    els.qCategory.textContent = q.category;
+    els.qCategory.textContent = isTurtle ? '異常案件' : '機密目標';
 
     if (isTurtle) {
       els.qTitle.textContent = `[工單] ${q.title}`;
@@ -1190,7 +1165,7 @@
       els.heatLabel.textContent = '根因釐清進度';
     } else {
       els.qTitle.classList.add('hidden');
-      els.qPrompt.textContent = `目標規格已建檔（分類：${q.category}｜參考長度：約 ${q.answer.length} 字）。\n請於右側討論串提問以逐步收斂條件，或直接提交結論。`;
+      els.qPrompt.textContent = '目標規格已建檔（主題與字數保密中）。\n請於右側討論串自由提問以縮小範圍，或直接提交結論。';
       els.heatLabel.textContent = '條件收斂進度';
     }
 
@@ -1248,15 +1223,16 @@
     const q = state.deck[state.roundIndex];
     if (!q) return;
     els.hintChips.forEach((chip, i) => {
+      if (!chip) return;
       if (i < state.unlockedHints) {
         chip.className = 'hint-chip unlocked';
-        chip.textContent = `補充說明 ${i + 1}：${q.hints[i] || '無'}`;
+        chip.textContent = `緊急補充說明：${q.hints[0] || '無'}`;
       } else {
         chip.className = 'hint-chip locked';
-        chip.textContent = `補充說明 ${i + 1}（尚未展開）`;
+        chip.textContent = '緊急補充說明（限 1 次，尚未展開）';
       }
     });
-    els.requestHintBtn.disabled = state.unlockedHints >= 3 || state.phase !== 'playing';
+    els.requestHintBtn.disabled = state.unlockedHints >= 1 || state.phase !== 'playing';
   }
 
   function getHeatLabel(heat) {
