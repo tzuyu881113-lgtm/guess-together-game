@@ -144,8 +144,8 @@
     return {
       phase: 'lobby',
       settings: {
-        gameType: 'twentyq', // twentyq | turtle
-        mode: 'coop',        // coop | versus
+        gameType: 'twentyq',
+        mode: 'coop',
         category: 'all',
         rounds: 5,
         timePerRound: 120,
@@ -286,7 +286,6 @@
       if (isHost) hostStartGame();
     });
 
-    // Game settings (Host only)
     els.gametypeSelect.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (!isHost) return;
@@ -311,7 +310,6 @@
       });
     });
 
-    // AI Config (Host local only)
     els.aiProviderSelect.addEventListener('change', () => {
       aiConfig.provider = els.aiProviderSelect.value;
       localStorage.setItem('gt_ai_provider', aiConfig.provider);
@@ -339,7 +337,6 @@
 
     els.testAiBtn.addEventListener('click', testAiConnection);
 
-    // Game actions
     els.guessForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = els.guessInput.value.trim();
@@ -678,13 +675,11 @@
       state.askCount += 1;
       const q = state.deck[state.roundIndex];
 
-      // 1. LOCAL FAST-PATH (0 API quota!) for 20 Questions exact match
       if (state.settings.gameType === 'twentyq' && isExactTwentyQMatch(rawText, q)) {
         awardWin(player, rawText, '太神啦！直接正中紅心 🎯');
         return;
       }
 
-      // Push player's message immediately so both players see it in real time
       state.messages.push({
         id: Date.now() + Math.random(),
         type: 'guess',
@@ -697,7 +692,6 @@
       broadcastState();
       renderChat();
 
-      // Queue for AI Host (1.4s batching to save quota when both players type together!)
       queueForAiHost({ player, text: rawText });
     } else if (action.type === 'REQUEST_HINT' && state.phase === 'playing') {
       if (state.unlockedHints < 3) {
@@ -726,7 +720,6 @@
   }
 
   function awardWin(player, guessText, aiPraise) {
-    const q = state.deck[state.roundIndex];
     const elapsed = state.settings.timePerRound > 0
       ? state.settings.timePerRound - state.timeLeft
       : state.askCount;
@@ -775,7 +768,7 @@
     renderChat();
 
     const useRealAi = aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5;
-    const delayMs = useRealAi ? 1350 : 350; // Batch real AI calls for 1.35s to save quota!
+    const delayMs = useRealAi ? 1350 : 350;
 
     clearTimeout(batchTimer);
     batchTimer = setTimeout(flushAiBatch, delayMs);
@@ -807,7 +800,6 @@
       result = evaluateOfflineHost(batch, q);
     }
 
-    // Round might have ended while awaiting API
     if (state.phase !== 'playing') {
       state.aiThinking = false;
       return;
@@ -885,7 +877,6 @@
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       return parseAiJson(text);
     } else {
-      // Groq (OpenAI-compatible)
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -974,7 +965,6 @@
         }
       }
 
-      // Check tag hits
       const hits = (question.tags || []).filter((tag) => norm.includes(normalize(tag)));
       if (hits.length > 0) {
         return {
@@ -984,7 +974,6 @@
         };
       }
 
-      // Partial char overlap with answer
       const ans = normalize(question.answer);
       const common = [...norm].filter((ch) => ans.includes(ch)).length;
       if (common >= 1 && norm.length <= 8) {
@@ -1001,7 +990,6 @@
         reply: '嗯～還沒命中重點，試試問「是吃的嗎？」「會動嗎？」或點下方提示吧！（貼上免費 Gemini Key 可開啟全自由 AI 對話）',
       };
     } else {
-      // Turtle soup offline keyword evaluation
       const kws = question.keywords || [];
       const hits = kws.filter((kw) => norm.includes(normalize(kw)));
       if (hits.length >= 2) {

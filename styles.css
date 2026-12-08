@@ -722,7 +722,7 @@ input[type="text"]:focus,
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: 460px;
+  height: 540px;
 }
 
 .chat-header {
@@ -998,10 +998,6 @@ input[type="text"]:focus,
 }
 
 /* AI Host Chat Bubbles & Quick Chips */
-.chat-panel {
-  height: 540px;
-}
-
 .msg.msg-ai {
   background: linear-gradient(135deg, rgba(108, 99, 255, 0.2), rgba(0, 210, 160, 0.12));
   border: 1px solid rgba(138, 127, 255, 0.5);
