@@ -178,7 +178,8 @@
               <select id="rounds-select" class="select-input">
                 <option value="3">3 件</option>
                 <option value="5" selected>5 件</option>
-                <option value="8">8 件</option>
+                <option value="10">10 件</option>
+                <option value="0">無限題目（持續遊玩）</option>
               </select>
             </div>
             <div class="setting-block flex-1">
@@ -226,7 +227,7 @@
                 <summary>如何取得免費 Gemini API Key？</summary>
                 <p class="muted small">
                   1. 前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 登入 Google 帳號並建立 API Key。<br />
-                  2. 已啟用低用量機制：1.35 秒雙人訊息合併、精簡上下文、命中答案 0 呼叫。
+                  2. 已啟用低用量機制：雙人訊息合併、精簡上下文、命中答案 0 呼叫。
                 </p>
               </details>
             </div>
@@ -251,7 +252,11 @@
           </div>
         </div>
 
-        <div class="hud-mode-badge" id="hud-mode-badge">規格推導</div>
+        <div class="hud-actions" style="display:flex;align-items:center;gap:6px;">
+          <div class="hud-mode-badge" id="hud-mode-badge">規格推導</div>
+          <button id="end-game-btn" class="btn btn-secondary btn-sm hidden" type="button">結束結算</button>
+          <button id="exit-game-btn" class="btn btn-ghost btn-sm" type="button">結束退出</button>
+        </div>
       </section>
 
       <section class="game-arena">

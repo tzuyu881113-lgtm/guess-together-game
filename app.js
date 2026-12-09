@@ -70,6 +70,8 @@
     timerText: $('timer-text'),
     timerBarFill: $('timer-bar-fill'),
     hudModeBadge: $('hud-mode-badge'),
+    endGameBtn: $('end-game-btn'),
+    exitGameBtn: $('exit-game-btn'),
     qCategory: $('q-category'),
     qMeta: $('q-meta'),
     qTitle: $('q-title'),
@@ -352,6 +354,18 @@
     els.nextRoundNowBtn.addEventListener('click', () => {
       if (isHost && state.phase === 'round_end') advanceToNextRound();
     });
+    if (els.endGameBtn) {
+      els.endGameBtn.addEventListener('click', () => {
+        if (isHost && (state.phase === 'playing' || state.phase === 'round_end')) {
+          finishGame();
+        }
+      });
+    }
+    if (els.exitGameBtn) {
+      els.exitGameBtn.addEventListener('click', () => {
+        leaveRoom();
+      });
+    }
 
     els.playAgainBtn.addEventListener('click', () => {
       if (isHost) hostStartGame();
@@ -603,7 +617,8 @@
     }
 
     pool = shuffleArray(pool);
-    const count = Math.min(state.settings.rounds, pool.length);
+    const isEndless = state.settings.rounds === 0;
+    const count = isEndless ? pool.length : Math.min(state.settings.rounds, pool.length);
 
     state.deck = pool.slice(0, count);
     state.roundIndex = 0;
@@ -641,7 +656,7 @@
     if (state.settings.gameType === 'twentyq') {
       pushAiMessage('partial', `Ticket #${state.roundIndex + 1} 已建檔，目標保密中。請開始提問或直接提交結論。`);
     } else {
-      pushAiMessage('partial', `RCA 工單《${q.title}》已建立，請檢閱左側摘要並提出是非問題。`);
+      pushAiMessage('partial', `RCA 工單《${q.title}》已建立，請檢閱左側摘要並提出是非問題，猜出關鍵答案即自動公布完整真相。`);
     }
 
     broadcastState();
@@ -810,7 +825,7 @@
 
     if (result.verdict === 'solved') {
       const solver = batch[batch.length - 1].player;
-      awardWin(solver, batch[batch.length - 1].text, result.reply || '已確認核心結論，本工單結案。');
+      awardWin(solver, batch[batch.length - 1].text, result.reply || '命中核心答案，自動公布完整真相！');
       return;
     }
 
@@ -847,9 +862,9 @@
         '【裁判規則】：',
         '1. 先在 check 欄位核對玩家提問與【湯底真相】的邏輯關係。',
         '2. 符合湯底或邏輯必然成立 -> verdict="yes"；與湯底矛盾 -> verdict="no"；湯底未提及且不影響破案 -> verdict="irrelevant"。',
-        '3. 若玩家一次問多件事且有對有錯，或只講對一半 -> verdict="partial"，reply 簡短指出哪部分符合、哪部分不符（不劇透）。',
-        '4. 若玩家命中重要核心詞彙但尚未說出完整因果 -> verdict="close"。',
-        '5. 只有當玩家清楚說出【破案核心要素】的主要因果時 -> verdict="solved"（絕不可對無關猜測誤判 solved）。',
+        '3. 若玩家一次問多件事且有對有錯 -> verdict="partial"，reply 簡短指出哪部分符合、哪部分不符（不劇透）。',
+        '4. 若玩家還沒說出關鍵字但方向已經非常接近 -> verdict="close"。',
+        '5. 【自動公布規則】只要玩家猜出【破案核心要素】的關鍵答案（即使只打出簡短詞語或一句話，完全不需要寫出完整前後脈絡！），就立刻設 verdict="solved"，讓系統自動公布完整湯底！',
         '6. reply 限 25 字內、語氣冷靜精準，不可主動給未問到的提示。',
         '回傳嚴格 JSON：{"check":"內部邏輯比對(25字內)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度,"reply":"25字內精準裁判回覆"}',
       ].join('\n');
@@ -991,11 +1006,12 @@
     } else {
       const kws = question.keywords || [];
       const hits = kws.filter((kw) => norm.includes(normalize(kw)));
-      if (hits.length >= 2) {
-        return { verdict: 'solved', heat: 100, reply: '已確認核心根因，結案。' };
-      }
-      if (hits.length === 1) {
-        return { verdict: 'close', heat: Math.min(88, state.heat + 25), reply: '接近核心方向。' };
+      if (hits.length >= 1) {
+        return {
+          verdict: 'solved',
+          heat: 100,
+          reply: `命中關鍵答案（${hits[0]}），自動公布完整真相！`,
+        };
       }
       return { verdict: 'irrelevant', heat: Math.min(70, state.heat + 4), reply: '非關鍵條件。' };
     }
@@ -1028,7 +1044,19 @@
   function advanceToNextRound() {
     clearTimers();
     state.roundIndex += 1;
-    if (state.roundIndex >= state.deck.length) {
+    if (state.settings.rounds === 0 && state.roundIndex >= state.deck.length) {
+      let pool = [];
+      if (state.settings.gameType === 'twentyq') {
+        const bank = window.TWENTY_Q_BANK || [];
+        pool = state.settings.category === 'all'
+          ? [...bank]
+          : bank.filter((q) => q.category === state.settings.category);
+      } else {
+        pool = [...(window.TURTLE_SOUP_BANK || [])];
+      }
+      state.deck = state.deck.concat(shuffleArray(pool));
+    }
+    if (state.settings.rounds !== 0 && state.roundIndex >= state.deck.length) {
       finishGame();
     } else {
       startRound();
@@ -1133,7 +1161,7 @@
 
     const isTurtle = state.settings.gameType === 'turtle';
     els.gametypeDesc.textContent = isTurtle
-      ? '系統提供事件摘要，雙方透過是非題向 Copilot 釐清脈絡並還原根本原因（海龜湯模式）。'
+      ? '系統提供事件摘要，雙方透過是非題釐清脈絡，猜出關鍵答案即自動公布完整真相（海龜湯模式）。'
       : '系統鎖定目標規格（不公開主題），雙方透過提問逐步收斂條件（20 問模式）。';
 
     els.twentyqOptions.classList.toggle('hidden', isTurtle);
@@ -1164,14 +1192,17 @@
       lastOverlayShown = false;
       renderQuickChips();
       els.guessInput.placeholder = isTurtle
-        ? '輸入是非題（如：主角是人嗎？）或直接提交根因結論…'
+        ? '輸入是非題或直接輸入關鍵答案（命中即自動公布真相）…'
         : '輸入提問（如：是吃的嗎？）或直接提交結論…';
       els.guessInput.focus();
     }
 
     els.hudModeBadge.textContent = isTurtle ? '根因分析 (RCA)' : '規格推導 (20Q)';
+    if (els.endGameBtn) els.endGameBtn.classList.toggle('hidden', !isHost);
     els.aiModeTag.textContent = state.aiHostLabel;
-    els.roundPill.textContent = `Ticket #${state.roundIndex + 1} / ${state.deck.length}`;
+    els.roundPill.textContent = state.settings.rounds === 0
+      ? `Ticket #${state.roundIndex + 1} (無限)`
+      : `Ticket #${state.roundIndex + 1} / ${state.deck.length}`;
     els.qCategory.textContent = isTurtle ? '異常案件' : '機密目標';
 
     if (isTurtle) {
@@ -1274,7 +1305,7 @@
     els.roundTruthDetail.classList.toggle('hidden', !isTurtle);
     els.nextRoundNowBtn.classList.toggle('hidden', !isHost);
 
-    els.roundNextCountdown.textContent = state.roundIndex + 1 >= state.deck.length
+    els.roundNextCountdown.textContent = (state.settings.rounds !== 0 && state.roundIndex + 1 >= state.deck.length)
       ? `${state.nextRoundIn} 秒後產出結案報告…`
       : `${state.nextRoundIn} 秒後切換至下一件工單…`;
 
@@ -1326,11 +1357,12 @@
   function renderResultScreen() {
     const sorted = [...state.players].sort((a, b) => b.score - a.score);
     const topScore = sorted[0]?.score || 0;
+    const totalCount = state.settings.rounds === 0 ? Math.max(state.stats.totalCorrect, state.roundIndex + 1) : state.deck.length;
 
     if (state.settings.mode === 'coop' || state.settings.gameType === 'turtle') {
       els.finalTrophy.textContent = 'COMPLETED';
       els.finalHeadline.textContent = '本批次議題結案報告';
-      els.finalSub.textContent = `團隊共解決 ${state.stats.totalCorrect} / ${state.deck.length} 件工單・API 呼叫 ${state.aiCallCount} 次`;
+      els.finalSub.textContent = `團隊共解決 ${state.stats.totalCorrect} / ${totalCount} 件工單・API 呼叫 ${state.aiCallCount} 次`;
     } else {
       const winners = sorted.filter((p) => p.score === topScore);
       els.finalTrophy.textContent = 'SUMMARY';
@@ -1351,7 +1383,7 @@
 
     els.finalStats.innerHTML = `
       <div class="stat-box">
-        <div class="stat-val">${state.stats.totalCorrect}/${state.deck.length}</div>
+        <div class="stat-val">${state.stats.totalCorrect}/${totalCount}</div>
         <div class="muted small">已結案工單</div>
       </div>
       <div class="stat-box">
