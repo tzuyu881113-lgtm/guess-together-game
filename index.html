@@ -151,8 +151,8 @@
             <p id="gametype-desc" class="muted small">系統鎖定一項目標規格，雙方透過提問逐步收斂，Copilot 助理即時回饋符合度與方向。</p>
           </div>
 
-          <div class="setting-row" id="twentyq-options">
-            <div class="setting-block flex-1">
+          <div class="setting-row">
+            <div class="setting-block flex-1" id="category-wrap">
               <label for="category-select">議題分類</label>
               <select id="category-select" class="select-input">
                 <option value="all">全部隨機</option>
@@ -166,8 +166,8 @@
             <div class="setting-block flex-1">
               <label for="score-mode-select">績效計算</label>
               <select id="score-mode-select" class="select-input">
+                <option value="versus" selected>個人獨立計分</option>
                 <option value="coop">團隊共同計分</option>
-                <option value="versus">個人獨立計分</option>
               </select>
             </div>
           </div>

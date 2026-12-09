@@ -50,7 +50,7 @@
     settingsLockNote: $('settings-lock-note'),
     gametypeSelect: $('gametype-select'),
     gametypeDesc: $('gametype-desc'),
-    twentyqOptions: $('twentyq-options'),
+    categoryWrap: $('category-wrap'),
     categorySelect: $('category-select'),
     scoreModeSelect: $('score-mode-select'),
     roundsSelect: $('rounds-select'),
@@ -143,7 +143,7 @@
       phase: 'lobby',
       settings: {
         gameType: 'twentyq',
-        mode: 'coop',
+        mode: 'versus',
         category: 'all',
         rounds: 5,
         timePerRound: 120,
@@ -749,7 +749,7 @@
     const timeBonus = state.settings.timePerRound > 0 ? Math.floor(state.timeLeft * 0.8) : 40;
     const points = Math.max(50, 120 + timeBonus - state.unlockedHints * 20);
 
-    if (state.settings.mode === 'coop' || state.settings.gameType === 'turtle') {
+    if (state.settings.mode === 'coop') {
       state.players.forEach((p) => {
         p.score += points;
         if (p.id === player.id) p.correctCount += 1;
@@ -1164,7 +1164,7 @@
       ? '系統提供事件摘要，雙方透過是非題釐清脈絡，猜出關鍵答案即自動公布完整真相（海龜湯模式）。'
       : '系統鎖定目標規格（不公開主題），雙方透過提問逐步收斂條件（20 問模式）。';
 
-    els.twentyqOptions.classList.toggle('hidden', isTurtle);
+    if (els.categoryWrap) els.categoryWrap.classList.toggle('hidden', isTurtle);
     els.categorySelect.value = state.settings.category;
     els.scoreModeSelect.value = state.settings.mode;
     els.roundsSelect.value = String(state.settings.rounds);
@@ -1238,12 +1238,14 @@
 
   function renderGameHudAndMeters() {
     els.hudPlayers.innerHTML = '';
+    const maxScore = state.players.reduce((m, p) => Math.max(m, p.score), 0);
     state.players.forEach((p) => {
+      const isLeader = maxScore > 0 && p.score === maxScore;
       const card = document.createElement('div');
       card.className = 'hud-player';
       card.innerHTML = `
         <span class="player-avatar">${escapeHtml(p.avatar)}</span>
-        <span>${escapeHtml(p.name)}</span>
+        <span>${isLeader ? '👑 ' : ''}${escapeHtml(p.name)}</span>
         <span class="hud-player-score">${p.score}</span>
       `;
       els.hudPlayers.appendChild(card);
@@ -1359,23 +1361,28 @@
     const topScore = sorted[0]?.score || 0;
     const totalCount = state.settings.rounds === 0 ? Math.max(state.stats.totalCorrect, state.roundIndex + 1) : state.deck.length;
 
-    if (state.settings.mode === 'coop' || state.settings.gameType === 'turtle') {
-      els.finalTrophy.textContent = 'COMPLETED';
+    if (state.settings.mode === 'coop') {
+      els.finalTrophy.textContent = '👑 COMPLETED';
       els.finalHeadline.textContent = '本批次議題結案報告';
       els.finalSub.textContent = `團隊共解決 ${state.stats.totalCorrect} / ${totalCount} 件工單・API 呼叫 ${state.aiCallCount} 次`;
     } else {
-      const winners = sorted.filter((p) => p.score === topScore);
-      els.finalTrophy.textContent = 'SUMMARY';
-      els.finalHeadline.textContent = winners.length > 1 ? '績效並列第一' : `最高貢獻：[${winners[0].avatar}] ${winners[0].name}`;
-      els.finalSub.textContent = `最高分：${topScore}・API 呼叫 ${state.aiCallCount} 次`;
+      const winners = sorted.filter((p) => p.score === topScore && topScore > 0);
+      els.finalTrophy.textContent = winners.length > 0 ? '👑 WINNER' : 'SUMMARY';
+      els.finalHeadline.textContent = winners.length === 0
+        ? '本批次議題結案報告'
+        : winners.length > 1
+          ? `👑 並列第一：${winners.map((w) => w.name).join('、')}`
+          : `👑 冠軍：[${winners[0].avatar}] ${winners[0].name}`;
+      els.finalSub.textContent = `最高分：${topScore} pt・API 呼叫 ${state.aiCallCount} 次`;
     }
 
     els.finalScoreboard.innerHTML = '';
     sorted.forEach((p, idx) => {
+      const isWinner = topScore > 0 && p.score === topScore;
       const row = document.createElement('div');
-      row.className = 'final-row' + (idx === 0 && p.score > 0 ? ' winner' : '');
+      row.className = 'final-row' + (isWinner ? ' winner' : '');
       row.innerHTML = `
-        <span>#${idx + 1} [${escapeHtml(p.avatar)}] ${escapeHtml(p.name)}</span>
+        <span>${isWinner ? '👑 ' : ''}#${idx + 1} [${escapeHtml(p.avatar)}] ${escapeHtml(p.name)}</span>
         <span>${p.score} pt（結案 ${p.correctCount} 件）</span>
       `;
       els.finalScoreboard.appendChild(row);
