@@ -299,6 +299,15 @@
     const toggleBoss = () => bossOverlay && bossOverlay.classList.toggle('hidden');
     if ($('boss-btn')) $('boss-btn').addEventListener('click', toggleBoss);
     if ($('boss-close-btn')) $('boss-close-btn').addEventListener('click', toggleBoss);
+    if ($('menu-boss-btn')) $('menu-boss-btn').addEventListener('click', toggleBoss);
+    if ($('tab-kpi-sheet')) $('tab-kpi-sheet').addEventListener('click', () => bossOverlay && bossOverlay.classList.remove('hidden'));
+    if ($('tab-main-sheet')) $('tab-main-sheet').addEventListener('click', () => bossOverlay && bossOverlay.classList.add('hidden'));
+    if ($('menu-api-btn')) {
+      $('menu-api-btn').addEventListener('click', () => {
+        if (isHost && state.phase !== 'lobby' && state.phase !== 'waiting') openAiModal();
+        else showToast('建立房間並開始後，可在此即時更換 API 設定');
+      });
+    }
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') toggleBoss();
     });
@@ -1286,8 +1295,8 @@
     });
 
     els.waitingHint.textContent = state.players.length < 2
-      ? '等待朋友輸入代碼加入中…（房主也可先按「開始遊戲」單人測試！）'
-      : '兩位玩家都已連線！房主可以隨時開始遊戲 🎉';
+      ? '等待朋友輸入代碼加入中…（房主也可先按「開始執行」單人測試！）'
+      : '兩位玩家都已連線！房主可以隨時開始執行 🎉';
 
     els.startGameBtn.classList.toggle('hidden', !isHost);
     els.settingsLockNote.textContent = isHost ? '' : '（僅房主可調整）';
@@ -1338,6 +1347,14 @@
     els.hudModeBadge.textContent = isTurtle ? '根因分析 (RCA)' : '規格推導 (20Q)';
     if (els.endGameBtn) els.endGameBtn.classList.toggle('hidden', !isHost);
     els.aiModeTag.textContent = state.aiHostLabel;
+    const fCell = $('formula-cell-ref');
+    const fContent = $('formula-content');
+    if (fCell) fCell.textContent = `B${state.roundIndex + 2}`;
+    if (fContent) {
+      fContent.textContent = isTurtle
+        ? `=VLOOKUP("RCA-${String(state.roundIndex + 1).padStart(3, '0')}", 異常根因資料庫!A2:F50, 3, FALSE)`
+        : `=INDEX(規格對照表!B2:B100, MATCH(A${state.roundIndex + 2}, 規格對照表!A2:A100, 0))`;
+    }
     els.roundPill.textContent = state.settings.rounds === 0
       ? `Ticket #${state.roundIndex + 1} (無限)`
       : `Ticket #${state.roundIndex + 1} / ${state.deck.length}`;
@@ -1350,7 +1367,7 @@
       els.heatLabel.textContent = '根因釐清進度';
     } else {
       els.qTitle.classList.add('hidden');
-      els.qPrompt.textContent = '目標規格已建檔（主題與字數保密中）。\n請於右側討論串自由提問以縮小範圍，或直接提交結論。';
+      els.qPrompt.textContent = '目標規格已建檔（主題與字數保密中）。\n請於右側檢核紀錄自由提問以縮小範圍，或直接提交結論。';
       els.heatLabel.textContent = '條件收斂進度';
     }
 

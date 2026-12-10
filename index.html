@@ -3,49 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Q4 專案需求追蹤與協作看板 — Workspace</title>
+  <title>Q4_營運異常追蹤與規格對照表 - Google 試算表</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='6' fill='%230f9d58'/%3E%3Cpath d='M9 11h18v14H9z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M9 16h18M9 21h18M15 11v14' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261210s" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
   <canvas id="confetti-canvas" class="hidden" aria-hidden="true"></canvas>
 
-  <!-- BOSS KEY OVERLAY (Press Esc or click "報表檢視") -->
-  <div id="boss-overlay" class="boss-overlay hidden" role="dialog" aria-label="Q4 季度營運報表">
-    <div class="boss-header">
-      <div>
-        <strong>Workspace / 營運管理 / Q4 專案進度總表</strong>
-        <span class="boss-meta">最後更新：剛剛・自動同步已啟用</span>
+  <!-- BOSS KEY OVERLAY (Press Esc or click "營運KPI總覽" tab) -->
+  <div id="boss-overlay" class="boss-overlay hidden" role="dialog" aria-label="Q4 營運KPI總覽">
+    <div class="sheets-topbar">
+      <div class="sheets-header-left">
+        <div class="sheets-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <rect x="3" y="2" width="18" height="20" rx="2.5" fill="#0f9d58"/>
+            <path d="M7 9h10M7 13h10M7 17h10M11 9v8" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="sheets-title-block">
+          <div class="sheets-doc-row">
+            <span class="sheets-doc-title">Q4_營運KPI與專案進度總表</span>
+            <span class="sheets-cloud-note">已自動儲存至雲端硬碟</span>
+          </div>
+          <div class="sheets-menubar">
+            <span>檔案</span><span>編輯</span><span>檢視</span><span>插入</span><span>格式</span><span>資料</span><span>工具</span><span>擴充功能</span><span>說明</span>
+          </div>
+        </div>
       </div>
-      <button id="boss-close-btn" class="btn btn-secondary btn-sm" type="button">返回協作討論 (Esc)</button>
+      <div class="topbar-actions">
+        <button id="boss-close-btn" class="btn btn-sheets-share btn-sm" type="button">返回追蹤表 (Esc)</button>
+      </div>
     </div>
     <div class="boss-body">
       <div class="boss-kpis">
-        <div class="boss-kpi-card"><span class="muted small">本季交付進度</span><div class="boss-kpi-val">84.2%</div></div>
-        <div class="boss-kpi-card"><span class="muted small">進行中工單</span><div class="boss-kpi-val">14 件</div></div>
-        <div class="boss-kpi-card"><span class="muted small">平均回應 SLA</span><div class="boss-kpi-val">1.8 hr</div></div>
-        <div class="boss-kpi-card"><span class="muted small">系統可用性</span><div class="boss-kpi-val">99.96%</div></div>
+        <div class="boss-kpi-card"><span class="muted small">本季交付進度 (B2)</span><div class="boss-kpi-val">84.2%</div></div>
+        <div class="boss-kpi-card"><span class="muted small">進行中工單 (C2)</span><div class="boss-kpi-val">14 件</div></div>
+        <div class="boss-kpi-card"><span class="muted small">平均回應 SLA (D2)</span><div class="boss-kpi-val">1.8 hr</div></div>
+        <div class="boss-kpi-card"><span class="muted small">系統可用性 (E2)</span><div class="boss-kpi-val">99.96%</div></div>
       </div>
       <table class="boss-table">
         <thead>
           <tr>
-            <th>工單編號</th>
-            <th>專案項目</th>
-            <th>負責單位</th>
-            <th>優先級</th>
-            <th>目前狀態</th>
-            <th>預計完成</th>
+            <th>#</th>
+            <th>A・工單編號</th>
+            <th>B・專案項目</th>
+            <th>C・負責單位</th>
+            <th>D・優先級</th>
+            <th>E・目前狀態</th>
+            <th>F・預計完成</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td>OPS-4012</td><td>Q4 客戶端連線穩定性優化與壓測報告</td><td>平台架構組</td><td>P1</td><td><span class="tag tag-blue">進行中</span></td><td>12/15</td></tr>
-          <tr><td>OPS-4018</td><td>跨區域資料同步延遲排查與快取調整</td><td>後端工程組</td><td>P1</td><td><span class="tag tag-amber">審核中</span></td><td>12/18</td></tr>
-          <tr><td>PRD-2091</td><td>年度使用者訪談彙整與需求優先序排程</td><td>產品規劃組</td><td>P2</td><td><span class="tag tag-green">已完成</span></td><td>12/10</td></tr>
-          <tr><td>SEC-1104</td><td>API 金鑰權限稽核與本地端儲存安全檢查</td><td>資安合規組</td><td>P1</td><td><span class="tag tag-blue">進行中</span></td><td>12/20</td></tr>
-          <tr><td>DOC-3055</td><td>新版協作手冊與內部知識庫索引整理</td><td>專案管理辦公室</td><td>P3</td><td><span class="tag tag-gray">排程中</span></td><td>12/24</td></tr>
+          <tr><td class="row-num">1</td><td>OPS-4012</td><td>Q4 客戶端連線穩定性優化與壓測報告</td><td>平台架構組</td><td>P1</td><td><span class="tag tag-blue">進行中</span></td><td>12/15</td></tr>
+          <tr><td class="row-num">2</td><td>OPS-4018</td><td>跨區域資料同步延遲排查與快取調整</td><td>後端工程組</td><td>P1</td><td><span class="tag tag-amber">審核中</span></td><td>12/18</td></tr>
+          <tr><td class="row-num">3</td><td>PRD-2091</td><td>年度使用者訪談彙整與需求優先序排程</td><td>產品規劃組</td><td>P2</td><td><span class="tag tag-green">已完成</span></td><td>12/10</td></tr>
+          <tr><td class="row-num">4</td><td>SEC-1104</td><td>API 金鑰權限稽核與本地端儲存安全檢查</td><td>資安合規組</td><td>P1</td><td><span class="tag tag-blue">進行中</span></td><td>12/20</td></tr>
+          <tr><td class="row-num">5</td><td>DOC-3055</td><td>新版協作手冊與內部知識庫索引整理</td><td>專案管理辦公室</td><td>P3</td><td><span class="tag tag-gray">排程中</span></td><td>12/24</td></tr>
+          <tr><td class="row-num">6</td><td>FIN-0982</td><td>Q4 雲端基礎設施成本分攤與預算覆核</td><td>財務營運組</td><td>P2</td><td><span class="tag tag-green">已完成</span></td><td>12/12</td></tr>
+          <tr><td class="row-num">7</td><td>QA-3310</td><td>核心交易模組自動化回歸測試覆蓋率盤點</td><td>品質保證組</td><td>P2</td><td><span class="tag tag-blue">進行中</span></td><td>12/22</td></tr>
         </tbody>
       </table>
     </div>
@@ -56,7 +75,7 @@
     <div class="modal-card panel">
       <div class="modal-header">
         <div>
-          <h3>Copilot API 即時設定</h3>
+          <h3>擴充功能：Copilot API 即時設定</h3>
           <p class="muted small">遊戲進行中可直接更換 API Key、模型或切換離線模式，不會中斷目前進度。</p>
         </div>
         <button id="modal-ai-close-btn" class="btn btn-ghost btn-sm" type="button">✕</button>
@@ -94,14 +113,32 @@
     </div>
   </div>
 
-  <div class="app-shell">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">W</div>
-        <div>
-          <h1>Workspace 協作看板</h1>
-          <p class="brand-sub">跨部門需求推導・異常根因分析 (RCA)</p>
+  <div class="sheets-app">
+    <!-- GOOGLE SHEETS TOP HEADER -->
+    <header class="sheets-topbar">
+      <div class="sheets-header-left">
+        <div class="sheets-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <rect x="3" y="2" width="18" height="20" rx="2.5" fill="#0f9d58"/>
+            <path d="M7 9h10M7 13h10M7 17h10M11 9v8" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="sheets-title-block">
+          <div class="sheets-doc-row">
+            <h1 class="sheets-doc-title">Q4_營運異常追蹤與規格對照表</h1>
+            <span class="sheets-cloud-note">已儲存在雲端硬碟</span>
+          </div>
+          <nav class="sheets-menubar" aria-label="試算表選單">
+            <span>檔案</span>
+            <span>編輯</span>
+            <span id="menu-boss-btn" class="menu-clickable" title="切換 KPI 報表檢視">檢視</span>
+            <span>插入</span>
+            <span>格式</span>
+            <span>資料</span>
+            <span id="menu-api-btn" class="menu-clickable" title="開啟 API 設定">工具</span>
+            <span>擴充功能</span>
+            <span>說明</span>
+          </nav>
         </div>
       </div>
 
@@ -114,302 +151,398 @@
           <span class="dot"></span>
           <span id="conn-text">離線</span>
         </div>
-        <button id="boss-btn" class="btn btn-secondary btn-sm" type="button" title="按 Esc 可快速切換報表畫面">報表檢視 (Esc)</button>
         <button id="mute-btn" class="icon-btn" type="button" title="預設靜音，點擊切換音效" aria-label="切換音效">靜音</button>
+        <button id="boss-btn" class="btn btn-sheets-share btn-sm" type="button" title="按 Esc 可快速切換報表畫面">報表檢視 (Esc)</button>
       </div>
     </header>
 
-    <!-- SCREEN 1: HOME / LOBBY -->
-    <main id="screen-lobby" class="screen active">
-      <section class="hero-card panel">
-        <div class="profile-row">
-          <div class="setting-block">
-            <label>成員代號</label>
-            <div class="avatar-picker" id="avatar-picker" role="radiogroup" aria-label="選擇成員代號"></div>
-          </div>
-          <div class="input-group flex-1">
-            <label for="nickname-input">顯示名稱</label>
-            <input id="nickname-input" type="text" maxlength="14" placeholder="例如：Alex、Kevin、林專員" autocomplete="off" />
-          </div>
+    <!-- GOOGLE SHEETS FORMATTING TOOLBAR -->
+    <div class="sheets-toolbar" aria-hidden="true">
+      <div class="tb-group">
+        <span class="tb-item">↶</span>
+        <span class="tb-item">↷</span>
+        <span class="tb-item">⎙</span>
+      </div>
+      <span class="tb-sep"></span>
+      <div class="tb-group">
+        <span class="tb-item tb-select">100% ▾</span>
+      </div>
+      <span class="tb-sep"></span>
+      <div class="tb-group">
+        <span class="tb-item">$</span>
+        <span class="tb-item">%</span>
+        <span class="tb-item">.0</span>
+        <span class="tb-item">.00</span>
+        <span class="tb-item">123</span>
+      </div>
+      <span class="tb-sep"></span>
+      <div class="tb-group">
+        <span class="tb-item tb-select">Arial ▾</span>
+        <span class="tb-item tb-select">10 ▾</span>
+      </div>
+      <span class="tb-sep"></span>
+      <div class="tb-group">
+        <span class="tb-item"><b>B</b></span>
+        <span class="tb-item"><i>I</i></span>
+        <span class="tb-item"><s>S</s></span>
+        <span class="tb-item"><u>A</u></span>
+      </div>
+      <span class="tb-sep"></span>
+      <div class="tb-group">
+        <span class="tb-item">▦</span>
+        <span class="tb-item">≡ ▾</span>
+        <span class="tb-item">⇵</span>
+        <span class="tb-item">Σ</span>
+      </div>
+    </div>
+
+    <!-- GOOGLE SHEETS FORMULA BAR -->
+    <div class="sheets-formula-bar">
+      <div id="formula-cell-ref" class="formula-name-box">A1</div>
+      <div class="formula-fx">fx</div>
+      <div id="formula-content" class="formula-input">=QUERY(營運工單!A2:H100, "SELECT * WHERE 狀態='進行中' ORDER BY 更新時間 DESC")</div>
+    </div>
+
+    <!-- SPREADSHEET GRID AREA -->
+    <div class="sheets-workspace">
+      <!-- Column Letters Header -->
+      <div class="col-headers" aria-hidden="true">
+        <div class="corner-cell"></div>
+        <div class="col-header">A</div>
+        <div class="col-header">B</div>
+        <div class="col-header">C</div>
+        <div class="col-header">D</div>
+        <div class="col-header">E</div>
+        <div class="col-header">F</div>
+        <div class="col-header">G</div>
+        <div class="col-header">H</div>
+      </div>
+
+      <div class="sheets-canvas-row">
+        <!-- Row Numbers Gutter -->
+        <div class="row-gutter" aria-hidden="true">
+          <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+          <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+          <div>11</div><div>12</div><div>13</div><div>14</div><div>15</div>
+          <div>16</div><div>17</div><div>18</div><div>19</div><div>20</div>
+          <div>21</div><div>22</div><div>23</div><div>24</div>
         </div>
 
-        <div class="lobby-grid">
-          <div class="lobby-box">
-            <div class="lobby-box-header">
-              <span class="badge badge-primary">主持端</span>
-              <h2>建立協作空間</h2>
-            </div>
-            <p class="muted small">建立 6 碼空間 ID 並邀請同事加入，主持端可設定共用 AI 助理（低用量模式）。</p>
-            <button id="create-room-btn" class="btn btn-primary" type="button">
-              建立新空間
-            </button>
-          </div>
-
-          <div class="lobby-box">
-            <div class="lobby-box-header">
-              <span class="badge badge-accent">協作者</span>
-              <h2>加入現有空間</h2>
-            </div>
-            <div class="input-group">
-              <label for="room-code-input">空間 ID</label>
-              <input id="room-code-input" type="text" maxlength="10" placeholder="輸入 6 位數空間代碼" autocomplete="off" />
-            </div>
-            <button id="join-room-btn" class="btn btn-secondary" type="button">
-              連線加入
-            </button>
-          </div>
-        </div>
-
-        <div id="lobby-error" class="alert-error hidden" role="alert"></div>
-      </section>
-    </main>
-
-    <!-- SCREEN 2: WAITING ROOM -->
-    <main id="screen-waiting" class="screen">
-      <section class="waiting-grid">
-        <!-- Left: Room & Players -->
-        <div class="panel card">
-          <div class="room-banner">
-            <div>
-              <span class="muted small">協作空間 ID</span>
-              <div class="room-code-display" id="display-room-code">------</div>
-            </div>
-            <div class="room-share-actions">
-              <button id="copy-code-btn" class="btn btn-secondary btn-sm" type="button">複製 ID</button>
-              <button id="copy-link-btn" class="btn btn-primary btn-sm" type="button">複製協作連結</button>
-            </div>
-          </div>
-
-          <h3 class="section-title">與會成員</h3>
-          <div id="players-list" class="players-list"></div>
-
-          <div class="waiting-hint" id="waiting-hint">
-            等待協作者連線中…（主持端也可直接啟動單人測試）
-          </div>
-
-          <div class="waiting-footer">
-            <button id="leave-room-btn" class="btn btn-ghost" type="button">離開空間</button>
-            <button id="start-game-btn" class="btn btn-primary hidden" type="button">啟動討論</button>
-          </div>
-        </div>
-
-        <!-- Right: Game & AI Settings -->
-        <div class="panel card">
-          <h3 class="section-title">議題參數設定 <span id="settings-lock-note" class="muted small"></span></h3>
-
-          <div class="setting-block">
-            <label>協作模式</label>
-            <div class="segmented" id="gametype-select">
-              <button type="button" class="seg-btn active" data-value="twentyq">規格推導 (20問)</button>
-              <button type="button" class="seg-btn" data-value="turtle">根因分析 (海龜湯)</button>
-            </div>
-            <p id="gametype-desc" class="muted small">系統鎖定一項目標規格，雙方透過提問逐步收斂，Copilot 助理即時回饋符合度與方向。</p>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-block flex-1" id="category-wrap">
-              <label for="category-select">議題分類</label>
-              <select id="category-select" class="select-input">
-                <option value="all">全部隨機</option>
-                <option value="美食與飲料">餐飲與日常</option>
-                <option value="動物與生物">生物與自然</option>
-                <option value="日常與科技">設備與科技</option>
-                <option value="動漫與流行文化">影視與文化</option>
-                <option value="地點與名勝">區域與地標</option>
-              </select>
-            </div>
-            <div class="setting-block flex-1">
-              <label for="score-mode-select">績效計算</label>
-              <select id="score-mode-select" class="select-input">
-                <option value="versus" selected>個人獨立計分</option>
-                <option value="coop">團隊共同計分</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-block flex-1">
-              <label for="rounds-select">工單數量</label>
-              <select id="rounds-select" class="select-input">
-                <option value="3">3 件</option>
-                <option value="5" selected>5 件</option>
-                <option value="10">10 件</option>
-                <option value="0">無限題目（持續遊玩）</option>
-              </select>
-            </div>
-            <div class="setting-block flex-1">
-              <label for="time-select">單件 SLA 時限</label>
-              <select id="time-select" class="select-input">
-                <option value="90">90 秒</option>
-                <option value="120" selected>120 秒</option>
-                <option value="180">180 秒</option>
-                <option value="0">不限時</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- AI Host Panel (Host only) -->
-          <div id="ai-config-box" class="ai-config-box">
-            <div class="ai-config-header">
-              <span class="badge badge-primary">Copilot 助理設定（低用量）</span>
-              <span class="muted small">金鑰僅存於本機瀏覽器</span>
-            </div>
-
-            <div class="setting-row">
-              <div class="setting-block flex-1">
-                <label for="ai-provider-select">服務來源</label>
-                <select id="ai-provider-select" class="select-input">
-                  <option value="gemini">Google Gemini（免費額度）</option>
-                  <option value="groq">Groq（Llama 3.1）</option>
-                  <option value="offline">離線規則引擎（0 用量）</option>
-                </select>
+        <!-- Main Sheet Content -->
+        <div class="sheets-content">
+          <!-- SCREEN 1: HOME / LOBBY -->
+          <main id="screen-lobby" class="screen active">
+            <section class="hero-card panel">
+              <div class="sheet-section-bar">工作表初始化設定 — 成員辨識與協作空間連線</div>
+              <div class="profile-row">
+                <div class="setting-block">
+                  <label>成員代號 (Col A)</label>
+                  <div class="avatar-picker" id="avatar-picker" role="radiogroup" aria-label="選擇成員代號"></div>
+                </div>
+                <div class="input-group flex-1">
+                  <label for="nickname-input">顯示名稱 (Col B)</label>
+                  <input id="nickname-input" type="text" maxlength="14" placeholder="例如：Alex、Kevin、林專員" autocomplete="off" />
+                </div>
               </div>
-              <div class="setting-block flex-1" id="ai-model-wrap">
-                <label for="ai-model-select">模型版本</label>
-                <select id="ai-model-select" class="select-input">
-                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（低用量）</option>
-                  <option value="gemini-3.5-flash">gemini-3.5-flash（標準）</option>
-                </select>
+
+              <div class="lobby-grid">
+                <div class="lobby-box">
+                  <div class="lobby-box-header">
+                    <span class="badge badge-primary">主持端</span>
+                    <h2>建立協作空間</h2>
+                  </div>
+                  <p class="muted small">建立 6 碼空間 ID 並邀請同事加入，主持端可設定共用 AI 助理（低用量模式）。</p>
+                  <button id="create-room-btn" class="btn btn-primary" type="button">
+                    建立新工作表空間
+                  </button>
+                </div>
+
+                <div class="lobby-box">
+                  <div class="lobby-box-header">
+                    <span class="badge badge-accent">協作者</span>
+                    <h2>加入現有空間</h2>
+                  </div>
+                  <div class="input-group">
+                    <label for="room-code-input">空間 ID</label>
+                    <input id="room-code-input" type="text" maxlength="10" placeholder="輸入 6 位數空間代碼" autocomplete="off" />
+                  </div>
+                  <button id="join-room-btn" class="btn btn-secondary" type="button">
+                    連線加入
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div id="ai-key-wrap" class="setting-block">
-              <label for="ai-key-input">API Key（雙方共用，不外傳）</label>
-              <div class="key-input-row">
-                <input id="ai-key-input" type="password" placeholder="貼上 Gemini 或 Groq API Key" autocomplete="off" />
-                <button id="test-ai-btn" class="btn btn-secondary btn-sm" type="button">測試連線</button>
+              <div id="lobby-error" class="alert-error hidden" role="alert"></div>
+            </section>
+          </main>
+
+          <!-- SCREEN 2: WAITING ROOM -->
+          <main id="screen-waiting" class="screen">
+            <section class="waiting-grid">
+              <!-- Left: Room & Players -->
+              <div class="panel card">
+                <div class="sheet-section-bar">表單共用與與會成員清單 (A1:D12)</div>
+                <div class="room-banner">
+                  <div>
+                    <span class="muted small">協作空間 ID</span>
+                    <div class="room-code-display" id="display-room-code">------</div>
+                  </div>
+                  <div class="room-share-actions">
+                    <button id="copy-code-btn" class="btn btn-secondary btn-sm" type="button">複製 ID</button>
+                    <button id="copy-link-btn" class="btn btn-primary btn-sm" type="button">複製共用連結</button>
+                  </div>
+                </div>
+
+                <h3 class="section-title">已連線成員</h3>
+                <div id="players-list" class="players-list"></div>
+
+                <div class="waiting-hint" id="waiting-hint">
+                  等待協作者連線中…（主持端也可直接啟動單人測試）
+                </div>
+
+                <div class="waiting-footer">
+                  <button id="leave-room-btn" class="btn btn-ghost" type="button">離開空間</button>
+                  <button id="start-game-btn" class="btn btn-primary hidden" type="button">開始執行</button>
+                </div>
               </div>
-              <details class="key-help">
-                <summary>如何取得免費 Gemini API Key？</summary>
-                <p class="muted small">
-                  1. 前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 登入 Google 帳號並建立 API Key。<br />
-                  2. 已啟用低用量機制：1.35 秒雙人訊息合併、精簡上下文、命中答案 0 呼叫。
-                </p>
-              </details>
-            </div>
-          </div>
 
-          <div id="guest-ai-badge" class="waiting-hint hidden"></div>
+              <!-- Right: Game & AI Settings -->
+              <div class="panel card">
+                <div class="sheet-section-bar">資料驗證與 Copilot 參數設定 (E1:H18) <span id="settings-lock-note" class="muted small"></span></div>
+
+                <div class="setting-block">
+                  <label>協作模式</label>
+                  <div class="segmented" id="gametype-select">
+                    <button type="button" class="seg-btn active" data-value="twentyq">規格推導 (20問)</button>
+                    <button type="button" class="seg-btn" data-value="turtle">根因分析 (海龜湯)</button>
+                  </div>
+                  <p id="gametype-desc" class="muted small">系統鎖定一項目標規格，雙方透過提問逐步收斂，Copilot 助理即時回饋符合度與方向。</p>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-block flex-1" id="category-wrap">
+                    <label for="category-select">議題分類</label>
+                    <select id="category-select" class="select-input">
+                      <option value="all">全部隨機</option>
+                      <option value="美食與飲料">餐飲與日常</option>
+                      <option value="動物與生物">生物與自然</option>
+                      <option value="日常與科技">設備與科技</option>
+                      <option value="動漫與流行文化">影視與文化</option>
+                      <option value="地點與名勝">區域與地標</option>
+                    </select>
+                  </div>
+                  <div class="setting-block flex-1">
+                    <label for="score-mode-select">績效計算</label>
+                    <select id="score-mode-select" class="select-input">
+                      <option value="versus" selected>個人獨立計分</option>
+                      <option value="coop">團隊共同計分</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-block flex-1">
+                    <label for="rounds-select">工單數量</label>
+                    <select id="rounds-select" class="select-input">
+                      <option value="3">3 件</option>
+                      <option value="5" selected>5 件</option>
+                      <option value="10">10 件</option>
+                      <option value="0">無限題目（持續遊玩）</option>
+                    </select>
+                  </div>
+                  <div class="setting-block flex-1">
+                    <label for="time-select">單件 SLA 時限</label>
+                    <select id="time-select" class="select-input">
+                      <option value="90">90 秒</option>
+                      <option value="120" selected>120 秒</option>
+                      <option value="180">180 秒</option>
+                      <option value="0">不限時</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- AI Host Panel (Host only) -->
+                <div id="ai-config-box" class="ai-config-box">
+                  <div class="ai-config-header">
+                    <span class="badge badge-primary">Copilot 助理設定（低用量）</span>
+                    <span class="muted small">金鑰僅存於本機瀏覽器</span>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-block flex-1">
+                      <label for="ai-provider-select">服務來源</label>
+                      <select id="ai-provider-select" class="select-input">
+                        <option value="gemini">Google Gemini（免費額度）</option>
+                        <option value="groq">Groq（Llama 3.1）</option>
+                        <option value="offline">離線規則引擎（0 用量）</option>
+                      </select>
+                    </div>
+                    <div class="setting-block flex-1" id="ai-model-wrap">
+                      <label for="ai-model-select">模型版本</label>
+                      <select id="ai-model-select" class="select-input">
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（低用量）</option>
+                        <option value="gemini-3.5-flash">gemini-3.5-flash（標準）</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div id="ai-key-wrap" class="setting-block">
+                    <label for="ai-key-input">API Key（雙方共用，不外傳）</label>
+                    <div class="key-input-row">
+                      <input id="ai-key-input" type="password" placeholder="貼上 Gemini 或 Groq API Key" autocomplete="off" />
+                      <button id="test-ai-btn" class="btn btn-secondary btn-sm" type="button">測試連線</button>
+                    </div>
+                    <details class="key-help">
+                      <summary>如何取得免費 Gemini API Key？</summary>
+                      <p class="muted small">
+                        1. 前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 登入 Google 帳號並建立 API Key。<br />
+                        2. 開始後若額度用完，可隨時點上方「API 設定」更換 Key，不中斷進度。
+                      </p>
+                    </details>
+                  </div>
+                </div>
+
+                <div id="guest-ai-badge" class="waiting-hint hidden"></div>
+              </div>
+            </section>
+          </main>
+
+          <!-- SCREEN 3: GAME ARENA -->
+          <main id="screen-game" class="screen">
+            <!-- Frozen Summary Row -->
+            <section class="game-hud panel">
+              <div class="hud-players" id="hud-players"></div>
+
+              <div class="hud-center">
+                <div class="round-pill" id="round-pill">Ticket #1 / 5</div>
+                <div class="timer-wrap">
+                  <span id="timer-text" class="timer-text">120</span>
+                  <div class="timer-bar-bg">
+                    <div id="timer-bar-fill" class="timer-bar-fill"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hud-actions">
+                <div class="hud-mode-badge" id="hud-mode-badge">規格推導</div>
+                <button id="end-game-btn" class="btn btn-secondary btn-sm hidden" type="button">結束結算</button>
+                <button id="exit-game-btn" class="btn btn-ghost btn-sm" type="button">結束退出</button>
+              </div>
+            </section>
+
+            <!-- Main Split: Sheet Columns A-D (Case) + Columns E-H (Log) -->
+            <section class="game-arena">
+              <!-- Left: Ticket Area -->
+              <div class="question-panel panel">
+                <div class="sheet-section-bar">
+                  <span id="q-category" class="badge badge-primary">分類</span>
+                  <span id="q-meta" class="muted small">已提問：0 次</span>
+                </div>
+
+                <div class="question-body">
+                  <div class="ticket-content">
+                    <h3 id="q-title" class="q-title hidden"></h3>
+                    <h2 id="q-prompt" class="q-prompt">資料載入中…</h2>
+                  </div>
+                </div>
+
+                <!-- Convergence / Progress Meter -->
+                <div class="heat-box">
+                  <div class="heat-header">
+                    <span id="heat-label" class="small">收斂進度</span>
+                    <span id="heat-status" class="heat-status">初期釐清</span>
+                  </div>
+                  <div class="heat-bar-bg">
+                    <div id="heat-bar-fill" class="heat-bar-fill" style="width: 10%"></div>
+                  </div>
+                </div>
+
+                <!-- Reference Note (1 emergency hint max) -->
+                <div class="hints-box" id="hints-box">
+                  <div class="hint-chip locked" id="hint-0">緊急補充說明（限 1 次，尚未展開）</div>
+                </div>
+
+                <!-- Round Result Overlay Banner -->
+                <div id="round-overlay" class="round-overlay hidden">
+                  <div class="round-overlay-content">
+                    <span id="round-result-emoji" class="badge badge-accent">已結案</span>
+                    <h3 id="round-result-title">議題已解決</h3>
+                    <p class="answer-reveal">確認結論：<strong id="round-answer-text"></strong></p>
+                    <p id="round-truth-detail" class="truth-detail hidden"></p>
+                    <p id="round-next-countdown" class="muted small">5 秒後切換至下一件工單…</p>
+                    <button id="next-round-now-btn" class="btn btn-primary btn-sm hidden" type="button">下一件工單</button>
+                  </div>
+                </div>
+
+                <div class="question-actions">
+                  <button id="request-hint-btn" class="btn btn-secondary btn-sm" type="button">展開補充說明</button>
+                  <button id="skip-round-btn" class="btn btn-ghost btn-sm" type="button">結束並檢視結論</button>
+                </div>
+              </div>
+
+              <!-- Right: Discussion Thread -->
+              <div class="chat-panel panel">
+                <div class="sheet-section-bar">
+                  <h3>即時檢核紀錄 (Log)</h3>
+                  <span id="ai-mode-tag" class="badge badge-accent">Copilot</span>
+                </div>
+
+                <div id="chat-feed" class="chat-feed" aria-live="polite"></div>
+
+                <div id="ai-typing" class="ai-typing hidden">Copilot 助理正在計算儲存格回覆…</div>
+
+                <!-- Quick Ask Chips -->
+                <div id="quick-chips" class="quick-chips"></div>
+
+                <form id="guess-form" class="guess-form" autocomplete="off">
+                  <input id="guess-input" type="text" maxlength="80" placeholder="輸入提問或結論（Enter 送出）" />
+                  <button class="btn btn-primary btn-sm" type="submit">送出</button>
+                </form>
+              </div>
+            </section>
+          </main>
+
+          <!-- SCREEN 4: SUMMARY -->
+          <main id="screen-result" class="screen">
+            <section class="result-card panel">
+              <div class="sheet-section-bar">本批次結案彙總報表 (Summary)</div>
+              <div class="result-body">
+                <div class="result-trophy" id="final-trophy">DONE</div>
+                <h2 id="final-headline">本批次議題結案報告</h2>
+                <p id="final-sub" class="muted"></p>
+
+                <div id="final-scoreboard" class="final-scoreboard"></div>
+                <div class="result-stats" id="final-stats"></div>
+
+                <div class="result-actions">
+                  <button id="play-again-btn" class="btn btn-primary" type="button">開啟新批次</button>
+                  <button id="back-lobby-btn" class="btn btn-secondary" type="button">返回參數設定</button>
+                </div>
+              </div>
+            </section>
+          </main>
         </div>
-      </section>
-    </main>
+      </div>
+    </div>
 
-    <!-- SCREEN 3: GAME ARENA -->
-    <main id="screen-game" class="screen">
-      <!-- Score & Timer Bar -->
-      <section class="game-hud panel">
-        <div class="hud-players" id="hud-players"></div>
-
-        <div class="hud-center">
-          <div class="round-pill" id="round-pill">Ticket #1 / 5</div>
-          <div class="timer-wrap">
-            <span id="timer-text" class="timer-text">120s</span>
-            <div class="timer-bar-bg">
-              <div id="timer-bar-fill" class="timer-bar-fill"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="hud-actions" style="display:flex;align-items:center;gap:6px;">
-          <div class="hud-mode-badge" id="hud-mode-badge">規格推導</div>
-          <button id="end-game-btn" class="btn btn-secondary btn-sm hidden" type="button">結束結算</button>
-          <button id="exit-game-btn" class="btn btn-ghost btn-sm" type="button">結束退出</button>
-        </div>
-      </section>
-
-      <!-- Main Split: Ticket Details + Discussion Thread -->
-      <section class="game-arena">
-        <!-- Left: Ticket Area -->
-        <div class="question-panel panel">
-          <div class="question-top">
-            <span id="q-category" class="badge badge-primary">分類</span>
-            <span id="q-meta" class="muted small">討論則數：0</span>
-          </div>
-
-          <div class="question-body">
-            <div class="ticket-content">
-              <h3 id="q-title" class="q-title hidden"></h3>
-              <h2 id="q-prompt" class="q-prompt">資料載入中…</h2>
-            </div>
-          </div>
-
-          <!-- Convergence / Progress Meter -->
-          <div class="heat-box">
-            <div class="heat-header">
-              <span id="heat-label" class="small">收斂進度</span>
-              <span id="heat-status" class="heat-status">初期釐清</span>
-            </div>
-            <div class="heat-bar-bg">
-              <div id="heat-bar-fill" class="heat-bar-fill" style="width: 10%"></div>
-            </div>
-          </div>
-
-          <!-- Reference Note (1 emergency hint max) -->
-          <div class="hints-box" id="hints-box">
-            <div class="hint-chip locked" id="hint-0">緊急補充說明（限 1 次，尚未展開）</div>
-          </div>
-
-          <!-- Round Result Overlay Banner -->
-          <div id="round-overlay" class="round-overlay hidden">
-            <div class="round-overlay-content">
-              <span id="round-result-emoji" class="badge badge-accent">已結案</span>
-              <h3 id="round-result-title">議題已解決</h3>
-              <p class="answer-reveal">確認結論：<strong id="round-answer-text"></strong></p>
-              <p id="round-truth-detail" class="truth-detail hidden"></p>
-              <p id="round-next-countdown" class="muted small">5 秒後切換至下一件工單…</p>
-              <button id="next-round-now-btn" class="btn btn-primary btn-sm hidden" type="button">下一件工單</button>
-            </div>
-          </div>
-
-          <div class="question-actions">
-            <button id="request-hint-btn" class="btn btn-secondary btn-sm" type="button">展開補充說明</button>
-            <button id="skip-round-btn" class="btn btn-ghost btn-sm" type="button">結束並檢視結論</button>
-          </div>
-        </div>
-
-        <!-- Right: Discussion Thread -->
-        <div class="chat-panel panel">
-          <div class="chat-header">
-            <h3>即時討論串 (Thread)</h3>
-            <span id="ai-mode-tag" class="badge badge-accent">Copilot</span>
-          </div>
-
-          <div id="chat-feed" class="chat-feed" aria-live="polite"></div>
-
-          <div id="ai-typing" class="ai-typing hidden">Copilot 助理正在整理回覆…</div>
-
-          <!-- Quick Ask Chips -->
-          <div id="quick-chips" class="quick-chips"></div>
-
-          <form id="guess-form" class="guess-form" autocomplete="off">
-            <input id="guess-input" type="text" maxlength="80" placeholder="輸入提問或結論（Enter 送出）" />
-            <button class="btn btn-primary btn-sm" type="submit">送出</button>
-          </form>
-        </div>
-      </section>
-    </main>
-
-    <!-- SCREEN 4: SUMMARY -->
-    <main id="screen-result" class="screen">
-      <section class="result-card panel">
-        <div class="result-trophy" id="final-trophy">DONE</div>
-        <h2 id="final-headline">本批次議題結案報告</h2>
-        <p id="final-sub" class="muted"></p>
-
-        <div id="final-scoreboard" class="final-scoreboard"></div>
-        <div class="result-stats" id="final-stats"></div>
-
-        <div class="result-actions">
-          <button id="play-again-btn" class="btn btn-primary" type="button">開啟新批次</button>
-          <button id="back-lobby-btn" class="btn btn-secondary" type="button">返回參數設定</button>
-        </div>
-      </section>
-    </main>
+    <!-- GOOGLE SHEETS BOTTOM TABS BAR -->
+    <footer class="sheets-footer">
+      <div class="sheet-tabs-left">
+        <span class="sheet-tab-icon" aria-hidden="true">＋</span>
+        <span class="sheet-tab-icon" aria-hidden="true">≡</span>
+        <button id="tab-main-sheet" class="sheet-tab active" type="button">Q4_協作追蹤表 ▾</button>
+        <button id="tab-kpi-sheet" class="sheet-tab" type="button" title="點擊切換至 KPI 報表">營運KPI總覽</button>
+        <span class="sheet-tab sheet-tab-static">歷史歸檔_2026</span>
+      </div>
+      <div class="sheet-tabs-right muted small">
+        <span>自動同步已啟用</span>
+      </div>
+    </footer>
   </div>
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="questions.js"></script>
-  <script src="app.js"></script>
+  <script src="questions.js?v=20261210s"></script>
+  <script src="app.js?v=20261210s"></script>
 </body>
 </html>
