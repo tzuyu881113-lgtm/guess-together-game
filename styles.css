@@ -146,6 +146,22 @@ body {
   flex-wrap: wrap;
 }
 
+.topbar-actions .conn-pill,
+.topbar-actions .btn,
+.topbar-actions .icon-btn {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 0.78rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topbar-actions .btn-sheets-share {
+  padding: 0 14px;
+}
+
 /* Formatting Toolbar */
 .sheets-toolbar {
   margin: 2px 14px 6px;
@@ -838,15 +854,17 @@ input[type="password"]:focus,
 }
 
 .hud-player {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 9px;
-  border-radius: 2px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 3px;
   background: var(--surface);
   border: 1px solid var(--border);
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1;
 }
 
 .hud-player-score {
@@ -866,12 +884,16 @@ input[type="password"]:focus,
 .round-pill {
   white-space: nowrap;
   font-weight: 600;
-  font-size: 0.76rem;
-  padding: 2px 8px;
-  border-radius: 2px;
+  font-size: 0.78rem;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 3px;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 .timer-wrap {
@@ -915,14 +937,25 @@ input[type="password"]:focus,
   gap: 6px;
 }
 
+.hud-actions .btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
 .hud-mode-badge {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 2px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 3px;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 .game-arena {
