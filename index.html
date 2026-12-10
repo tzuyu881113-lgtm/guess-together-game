@@ -51,7 +51,51 @@
     </div>
   </div>
 
+  <!-- MID-GAME AI API SETTINGS MODAL (Host only) -->
+  <div id="ai-modal-overlay" class="modal-overlay hidden" role="dialog" aria-label="即時切換 API 設定">
+    <div class="modal-card panel">
+      <div class="modal-header">
+        <div>
+          <h3>Copilot API 即時設定</h3>
+          <p class="muted small">遊戲進行中可直接更換 API Key、模型或切換離線模式，不會中斷目前進度。</p>
+        </div>
+        <button id="modal-ai-close-btn" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setting-row">
+          <div class="setting-block flex-1">
+            <label for="modal-ai-provider">服務來源</label>
+            <select id="modal-ai-provider" class="select-input">
+              <option value="gemini">Google Gemini（免費額度）</option>
+              <option value="groq">Groq（Llama 3.1）</option>
+              <option value="offline">離線規則引擎（0 用量）</option>
+            </select>
+          </div>
+          <div class="setting-block flex-1" id="modal-ai-model-wrap">
+            <label for="modal-ai-model">模型版本</label>
+            <select id="modal-ai-model" class="select-input"></select>
+          </div>
+        </div>
+
+        <div id="modal-ai-key-wrap" class="setting-block">
+          <label for="modal-ai-key">API Key（僅存於本機瀏覽器）</label>
+          <div class="key-input-row">
+            <input id="modal-ai-key" type="password" placeholder="貼上新的 Gemini 或 Groq API Key" autocomplete="off" />
+            <button id="modal-test-ai-btn" class="btn btn-secondary btn-sm" type="button">測試連線</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="muted small">更換後下一則提問立即生效</span>
+        <button id="modal-ai-save-btn" class="btn btn-primary btn-sm" type="button">套用並繼續</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
+    <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">W</div>
@@ -65,6 +109,7 @@
         <div id="ai-usage-pill" class="conn-pill status-idle hidden" title="本場已呼叫 API 次數">
           <span id="ai-usage-text">API 呼叫：0 次</span>
         </div>
+        <button id="open-ai-modal-btn" class="btn btn-secondary btn-sm hidden" type="button" title="遊戲中即時更換 API Key 或模型">API 設定</button>
         <div id="conn-pill" class="conn-pill status-idle">
           <span class="dot"></span>
           <span id="conn-text">離線</span>
@@ -74,6 +119,7 @@
       </div>
     </header>
 
+    <!-- SCREEN 1: HOME / LOBBY -->
     <main id="screen-lobby" class="screen active">
       <section class="hero-card panel">
         <div class="profile-row">
@@ -94,7 +140,9 @@
               <h2>建立協作空間</h2>
             </div>
             <p class="muted small">建立 6 碼空間 ID 並邀請同事加入，主持端可設定共用 AI 助理（低用量模式）。</p>
-            <button id="create-room-btn" class="btn btn-primary" type="button">建立新空間</button>
+            <button id="create-room-btn" class="btn btn-primary" type="button">
+              建立新空間
+            </button>
           </div>
 
           <div class="lobby-box">
@@ -106,7 +154,9 @@
               <label for="room-code-input">空間 ID</label>
               <input id="room-code-input" type="text" maxlength="10" placeholder="輸入 6 位數空間代碼" autocomplete="off" />
             </div>
-            <button id="join-room-btn" class="btn btn-secondary" type="button">連線加入</button>
+            <button id="join-room-btn" class="btn btn-secondary" type="button">
+              連線加入
+            </button>
           </div>
         </div>
 
@@ -114,8 +164,10 @@
       </section>
     </main>
 
+    <!-- SCREEN 2: WAITING ROOM -->
     <main id="screen-waiting" class="screen">
       <section class="waiting-grid">
+        <!-- Left: Room & Players -->
         <div class="panel card">
           <div class="room-banner">
             <div>
@@ -131,7 +183,9 @@
           <h3 class="section-title">與會成員</h3>
           <div id="players-list" class="players-list"></div>
 
-          <div class="waiting-hint" id="waiting-hint">等待協作者連線中…（主持端也可直接啟動單人測試）</div>
+          <div class="waiting-hint" id="waiting-hint">
+            等待協作者連線中…（主持端也可直接啟動單人測試）
+          </div>
 
           <div class="waiting-footer">
             <button id="leave-room-btn" class="btn btn-ghost" type="button">離開空間</button>
@@ -139,6 +193,7 @@
           </div>
         </div>
 
+        <!-- Right: Game & AI Settings -->
         <div class="panel card">
           <h3 class="section-title">議題參數設定 <span id="settings-lock-note" class="muted small"></span></h3>
 
@@ -193,6 +248,7 @@
             </div>
           </div>
 
+          <!-- AI Host Panel (Host only) -->
           <div id="ai-config-box" class="ai-config-box">
             <div class="ai-config-header">
               <span class="badge badge-primary">Copilot 助理設定（低用量）</span>
@@ -227,7 +283,7 @@
                 <summary>如何取得免費 Gemini API Key？</summary>
                 <p class="muted small">
                   1. 前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 登入 Google 帳號並建立 API Key。<br />
-                  2. 已啟用低用量機制：雙人訊息合併、精簡上下文、命中答案 0 呼叫。
+                  2. 已啟用低用量機制：1.35 秒雙人訊息合併、精簡上下文、命中答案 0 呼叫。
                 </p>
               </details>
             </div>
@@ -238,7 +294,9 @@
       </section>
     </main>
 
+    <!-- SCREEN 3: GAME ARENA -->
     <main id="screen-game" class="screen">
+      <!-- Score & Timer Bar -->
       <section class="game-hud panel">
         <div class="hud-players" id="hud-players"></div>
 
@@ -259,10 +317,12 @@
         </div>
       </section>
 
+      <!-- Main Split: Ticket Details + Discussion Thread -->
       <section class="game-arena">
+        <!-- Left: Ticket Area -->
         <div class="question-panel panel">
           <div class="question-top">
-            <span id="q-category" class="badge badge-primary">機密目標</span>
+            <span id="q-category" class="badge badge-primary">分類</span>
             <span id="q-meta" class="muted small">討論則數：0</span>
           </div>
 
@@ -273,6 +333,7 @@
             </div>
           </div>
 
+          <!-- Convergence / Progress Meter -->
           <div class="heat-box">
             <div class="heat-header">
               <span id="heat-label" class="small">收斂進度</span>
@@ -283,10 +344,12 @@
             </div>
           </div>
 
+          <!-- Reference Note (1 emergency hint max) -->
           <div class="hints-box" id="hints-box">
             <div class="hint-chip locked" id="hint-0">緊急補充說明（限 1 次，尚未展開）</div>
           </div>
 
+          <!-- Round Result Overlay Banner -->
           <div id="round-overlay" class="round-overlay hidden">
             <div class="round-overlay-content">
               <span id="round-result-emoji" class="badge badge-accent">已結案</span>
@@ -304,6 +367,7 @@
           </div>
         </div>
 
+        <!-- Right: Discussion Thread -->
         <div class="chat-panel panel">
           <div class="chat-header">
             <h3>即時討論串 (Thread)</h3>
@@ -314,6 +378,7 @@
 
           <div id="ai-typing" class="ai-typing hidden">Copilot 助理正在整理回覆…</div>
 
+          <!-- Quick Ask Chips -->
           <div id="quick-chips" class="quick-chips"></div>
 
           <form id="guess-form" class="guess-form" autocomplete="off">
@@ -324,6 +389,7 @@
       </section>
     </main>
 
+    <!-- SCREEN 4: SUMMARY -->
     <main id="screen-result" class="screen">
       <section class="result-card panel">
         <div class="result-trophy" id="final-trophy">DONE</div>

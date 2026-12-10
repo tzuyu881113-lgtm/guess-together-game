@@ -30,6 +30,16 @@
   const els = {
     aiUsagePill: $('ai-usage-pill'),
     aiUsageText: $('ai-usage-text'),
+    openAiModalBtn: $('open-ai-modal-btn'),
+    aiModalOverlay: $('ai-modal-overlay'),
+    modalAiCloseBtn: $('modal-ai-close-btn'),
+    modalAiSaveBtn: $('modal-ai-save-btn'),
+    modalAiProvider: $('modal-ai-provider'),
+    modalAiModelWrap: $('modal-ai-model-wrap'),
+    modalAiModel: $('modal-ai-model'),
+    modalAiKeyWrap: $('modal-ai-key-wrap'),
+    modalAiKey: $('modal-ai-key'),
+    modalTestAiBtn: $('modal-test-ai-btn'),
     connPill: $('conn-pill'),
     connText: $('conn-text'),
     muteBtn: $('mute-btn'),
@@ -108,6 +118,7 @@
     confettiCanvas: $('confetti-canvas'),
   };
 
+  // ===== Local Client State =====
   let peer = null;
   let hostConn = null;
   let guestConns = new Map();
@@ -116,9 +127,10 @@
   let myAvatar = AVATARS[0];
   let myName = '';
   let roomCode = '';
-  let muted = true;
+  let muted = true; // Office stealth default: muted
   let audioCtx = null;
 
+  // Host-only local AI config (NEVER synced to guests)
   let savedModel = localStorage.getItem('gt_ai_model') || 'gemini-3.5-flash-lite';
   if (savedModel === 'gemini-2.5-flash-lite' || savedModel === 'gemini-2.5-flash') {
     savedModel = 'gemini-3.5-flash-lite';
@@ -130,9 +142,11 @@
     apiKey: localStorage.getItem('gt_ai_key') || '',
   };
 
+  // Batch queue for frugal AI calls (Host only)
   let pendingBatch = [];
   let batchTimer = null;
 
+  // Authoritative game state (synced to guests; contains NO apiKey)
   let state = createInitialState();
   let timerInterval = null;
   let lastRenderedRound = -1;
@@ -148,7 +162,7 @@
         rounds: 5,
         timePerRound: 120,
       },
-      aiHostLabel: '離線規則引擎（0 用量）',
+      aiHostLabel: '離線智慧主持人',
       aiThinking: false,
       aiCallCount: 0,
       players: [],
@@ -172,26 +186,27 @@
     };
   }
 
+  // ===== Initialization =====
   function init() {
     renderAvatarPicker();
     restoreProfile();
     restoreAiConfigUI();
     checkUrlRoom();
     bindEvents();
-    setConnectionStatus('idle', '離線');
+    setConnectionStatus('idle', '尚未連線');
   }
 
   function renderAvatarPicker() {
     els.avatarPicker.innerHTML = '';
-    AVATARS.forEach((code, idx) => {
+    AVATARS.forEach((emoji, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'avatar-opt' + (idx === 0 ? ' selected' : '');
-      btn.textContent = code;
-      btn.setAttribute('aria-label', `代號 ${code}`);
+      btn.textContent = emoji;
+      btn.setAttribute('aria-label', `頭像 ${emoji}`);
       btn.addEventListener('click', () => {
-        myAvatar = code;
-        localStorage.setItem('gt_avatar', code);
+        myAvatar = emoji;
+        localStorage.setItem('gt_avatar', emoji);
         document.querySelectorAll('.avatar-opt').forEach((b) => b.classList.remove('selected'));
         btn.classList.add('selected');
       });
@@ -219,30 +234,53 @@
     updateAiHostLabel();
   }
 
-  function updateModelOptions() {
-    const p = aiConfig.provider;
-    els.aiModelWrap.classList.toggle('hidden', p === 'offline');
-    els.aiKeyWrap.classList.toggle('hidden', p === 'offline');
+  function updateModelOptionsFor(provider, modelSelectEl, modelWrapEl, keyWrapEl) {
+    modelWrapEl.classList.toggle('hidden', provider === 'offline');
+    keyWrapEl.classList.toggle('hidden', provider === 'offline');
 
-    if (p === 'gemini') {
-      els.aiModelSelect.innerHTML = `
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（極速省額度）</option>
-        <option value="gemini-3.5-flash">gemini-3.5-flash（標準）</option>
+    if (provider === 'gemini') {
+      modelSelectEl.innerHTML = `
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最新最省）</option>
+        <option value="gemini-3.5-flash">gemini-3.5-flash（更聰明）</option>
       `;
       if (!aiConfig.model.startsWith('gemini-3.5')) aiConfig.model = 'gemini-3.5-flash-lite';
-    } else if (p === 'groq') {
-      els.aiModelSelect.innerHTML = `
+    } else if (provider === 'groq') {
+      modelSelectEl.innerHTML = `
         <option value="llama-3.1-8b-instant">llama-3.1-8b-instant（免費極速）</option>
-        <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile（標準）</option>
+        <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile（高智商）</option>
       `;
       if (!aiConfig.model.startsWith('llama')) aiConfig.model = 'llama-3.1-8b-instant';
     }
-    els.aiModelSelect.value = aiConfig.model;
+    modelSelectEl.value = aiConfig.model;
+  }
+
+  function updateModelOptions() {
+    updateModelOptionsFor(aiConfig.provider, els.aiModelSelect, els.aiModelWrap, els.aiKeyWrap);
+  }
+
+  function syncAiModalFromConfig() {
+    if (!els.modalAiProvider) return;
+    els.modalAiProvider.value = aiConfig.provider;
+    els.modalAiKey.value = aiConfig.apiKey;
+    updateModelOptionsFor(aiConfig.provider, els.modalAiModel, els.modalAiModelWrap, els.modalAiKeyWrap);
+  }
+
+  function openAiModal() {
+    if (!isHost || !els.aiModalOverlay) return;
+    syncAiModalFromConfig();
+    els.aiModalOverlay.classList.remove('hidden');
+  }
+
+  function closeAiModal() {
+    if (!els.aiModalOverlay) return;
+    els.aiModalOverlay.classList.add('hidden');
   }
 
   function updateAiHostLabel() {
     if (aiConfig.provider === 'offline' || !aiConfig.apiKey.trim()) {
       state.aiHostLabel = '離線規則引擎（0 用量）';
+    } else if (aiConfig.provider === 'gemini') {
+      state.aiHostLabel = `Copilot (${aiConfig.model})`;
     } else {
       state.aiHostLabel = `Copilot (${aiConfig.model})`;
     }
@@ -277,11 +315,11 @@
       if (e.key === 'Enter') handleJoinRoom();
     });
 
-    els.copyCodeBtn.addEventListener('click', () => copyText(roomCode, '已複製空間 ID'));
+    els.copyCodeBtn.addEventListener('click', () => copyText(roomCode, '已複製房間代碼！'));
     els.copyLinkBtn.addEventListener('click', () => {
       const url = new URL(window.location.href);
       url.searchParams.set('room', roomCode);
-      copyText(url.toString(), '已複製協作連結');
+      copyText(url.toString(), '已複製邀請連結！傳給朋友就能直接加入');
     });
 
     els.leaveRoomBtn.addEventListener('click', leaveRoom);
@@ -289,6 +327,7 @@
       if (isHost) hostStartGame();
     });
 
+    // Game settings (Host only)
     els.gametypeSelect.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (!isHost) return;
@@ -296,7 +335,6 @@
         if (state.settings.gameType === 'turtle' && state.settings.timePerRound === 90) {
           state.settings.timePerRound = 180;
         }
-        updateAiHostLabel();
         broadcastState();
         renderWaitingRoom();
       });
@@ -314,6 +352,7 @@
       });
     });
 
+    // AI Config (Host local only)
     els.aiProviderSelect.addEventListener('change', () => {
       aiConfig.provider = els.aiProviderSelect.value;
       localStorage.setItem('gt_ai_provider', aiConfig.provider);
@@ -339,8 +378,71 @@
       broadcastState();
     });
 
-    els.testAiBtn.addEventListener('click', testAiConnection);
+    els.testAiBtn.addEventListener('click', () => testAiConnection(els.testAiBtn));
 
+    // Mid-game AI Config Modal (Host only)
+    if (els.openAiModalBtn) {
+      els.openAiModalBtn.addEventListener('click', openAiModal);
+    }
+    if (els.modalAiCloseBtn) {
+      els.modalAiCloseBtn.addEventListener('click', closeAiModal);
+    }
+    if (els.aiModalOverlay) {
+      els.aiModalOverlay.addEventListener('click', (e) => {
+        if (e.target === els.aiModalOverlay) closeAiModal();
+      });
+    }
+    if (els.modalAiProvider) {
+      els.modalAiProvider.addEventListener('change', () => {
+        aiConfig.provider = els.modalAiProvider.value;
+        localStorage.setItem('gt_ai_provider', aiConfig.provider);
+        updateModelOptionsFor(aiConfig.provider, els.modalAiModel, els.modalAiModelWrap, els.modalAiKeyWrap);
+        localStorage.setItem('gt_ai_model', aiConfig.model);
+        restoreAiConfigUI();
+        broadcastState();
+        render();
+      });
+    }
+    if (els.modalAiModel) {
+      els.modalAiModel.addEventListener('change', () => {
+        aiConfig.model = els.modalAiModel.value;
+        localStorage.setItem('gt_ai_model', aiConfig.model);
+        restoreAiConfigUI();
+        broadcastState();
+        render();
+      });
+    }
+    if (els.modalAiKey) {
+      els.modalAiKey.addEventListener('input', () => {
+        aiConfig.apiKey = els.modalAiKey.value.trim();
+        localStorage.setItem('gt_ai_key', aiConfig.apiKey);
+        restoreAiConfigUI();
+        broadcastState();
+        render();
+      });
+    }
+    if (els.modalTestAiBtn) {
+      els.modalTestAiBtn.addEventListener('click', () => testAiConnection(els.modalTestAiBtn));
+    }
+    if (els.modalAiSaveBtn) {
+      els.modalAiSaveBtn.addEventListener('click', () => {
+        aiConfig.provider = els.modalAiProvider.value;
+        aiConfig.apiKey = els.modalAiKey.value.trim();
+        if (aiConfig.provider !== 'offline') {
+          aiConfig.model = els.modalAiModel.value;
+        }
+        localStorage.setItem('gt_ai_provider', aiConfig.provider);
+        localStorage.setItem('gt_ai_model', aiConfig.model);
+        localStorage.setItem('gt_ai_key', aiConfig.apiKey);
+        restoreAiConfigUI();
+        broadcastState();
+        render();
+        closeAiModal();
+        showToast(`✅ 已更新為 ${state.aiHostLabel}`);
+      });
+    }
+
+    // Game actions
     els.guessForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = els.guessInput.value.trim();
@@ -371,7 +473,7 @@
       if (isHost) hostStartGame();
       else {
         sendAction({ type: 'REQUEST_REMATCH' });
-        showToast('已通知主持端開啟新批次');
+        showToast('已通知房主再玩一局！');
       }
     });
 
@@ -386,9 +488,10 @@
     });
   }
 
+  // ===== Profile & Helpers =====
   function getValidatedName() {
     const raw = els.nicknameInput.value.trim();
-    const name = raw || `成員${Math.floor(100 + Math.random() * 899)}`;
+    const name = raw || `玩家${Math.floor(100 + Math.random() * 899)}`;
     els.nicknameInput.value = name;
     localStorage.setItem('gt_name', name);
     return name;
@@ -404,9 +507,10 @@
     els.lobbyError.classList.remove('hidden');
   }
 
+  // ===== PeerJS Networking =====
   function handleCreateRoom() {
     if (typeof Peer === 'undefined') {
-      showLobbyError('無法載入即時連線模組，請確認網路連線後重新整理頁面。');
+      showLobbyError('無法載入 PeerJS 連線模組，請確認網路連線後重新整理頁面。');
       return;
     }
     showLobbyError('');
@@ -414,7 +518,7 @@
     isHost = true;
     roomCode = String(Math.floor(100000 + Math.random() * 900000));
 
-    setConnectionStatus('wait', '建立空間中…');
+    setConnectionStatus('wait', '建立房間中…');
     els.createRoomBtn.disabled = true;
 
     cleanupPeer();
@@ -423,7 +527,7 @@
     peer.on('open', (id) => {
       myId = id;
       els.createRoomBtn.disabled = false;
-      setConnectionStatus('ok', `已連線・${roomCode}`);
+      setConnectionStatus('ok', `房主・房間 ${roomCode}`);
 
       state = createInitialState();
       updateAiHostLabel();
@@ -447,19 +551,19 @@
 
     peer.on('error', (err) => {
       els.createRoomBtn.disabled = false;
-      setConnectionStatus('err', '連線異常');
-      showLobbyError(`建立空間失敗：${err.type || err.message}`);
+      setConnectionStatus('err', '連線錯誤');
+      showLobbyError(`建立房間失敗：${err.type || err.message}`);
     });
   }
 
   function handleJoinRoom() {
     if (typeof Peer === 'undefined') {
-      showLobbyError('無法載入即時連線模組，請確認網路連線後重新整理頁面。');
+      showLobbyError('無法載入 PeerJS 連線模組，請確認網路連線後重新整理頁面。');
       return;
     }
     const code = els.roomCodeInput.value.trim().replace(/[^a-zA-Z0-9]/g, '');
     if (!code) {
-      showLobbyError('請輸入 6 位數空間 ID');
+      showLobbyError('請輸入朋友提供的房間代碼！');
       return;
     }
 
@@ -468,7 +572,7 @@
     isHost = false;
     roomCode = code;
 
-    setConnectionStatus('wait', '連線中…');
+    setConnectionStatus('wait', '連線至房間中…');
     els.joinRoomBtn.disabled = true;
 
     cleanupPeer();
@@ -483,14 +587,14 @@
         if (!conn.open) {
           els.joinRoomBtn.disabled = false;
           setConnectionStatus('err', '連線逾時');
-          showLobbyError('找不到該空間或主持端已離線，請確認空間 ID。');
+          showLobbyError('找不到該房間或房主已離線，請確認房間代碼是否正確。');
         }
       }, 9000);
 
       conn.on('open', () => {
         clearTimeout(connectTimeout);
         els.joinRoomBtn.disabled = false;
-        setConnectionStatus('ok', `已連線・${roomCode}`);
+        setConnectionStatus('ok', `已連線・房間 ${roomCode}`);
         conn.send({ type: 'HELLO', name: myName, avatar: myAvatar });
       });
 
@@ -504,8 +608,8 @@
       });
 
       conn.on('close', () => {
-        setConnectionStatus('err', '連線中斷');
-        showToast('與主持端失去連線');
+        setConnectionStatus('err', '與房主斷線');
+        showToast('與房主失去連線');
         leaveRoom();
       });
 
@@ -513,14 +617,14 @@
         clearTimeout(connectTimeout);
         els.joinRoomBtn.disabled = false;
         setConnectionStatus('err', '連線失敗');
-        showLobbyError('連線失敗，請檢查空間 ID 或網路狀態。');
+        showLobbyError('連線失敗，請檢查房間代碼或網路狀態。');
       });
     });
 
     peer.on('error', (err) => {
       els.joinRoomBtn.disabled = false;
-      setConnectionStatus('err', '連線異常');
-      showLobbyError(`無法加入空間：${err.type === 'peer-unavailable' ? '找不到此空間 ID' : err.message}`);
+      setConnectionStatus('err', '連線錯誤');
+      showLobbyError(`無法加入房間：${err.type === 'peer-unavailable' ? '找不到此房間代碼' : err.message}`);
     });
   }
 
@@ -542,7 +646,7 @@
     isHost = false;
     roomCode = '';
     state = createInitialState();
-    setConnectionStatus('idle', '離線');
+    setConnectionStatus('idle', '尚未連線');
     render();
   }
 
@@ -551,7 +655,7 @@
     const leaving = state.players.find((p) => p.id === peerId);
     if (!leaving) return;
     state.players = state.players.filter((p) => p.id !== peerId);
-    pushSystemMessage(`[${leaving.avatar}] ${leaving.name} 已離線`);
+    pushSystemMessage(`${leaving.avatar} ${leaving.name} 離開了房間`);
     broadcastState();
     render();
   }
@@ -571,14 +675,14 @@
       if (!state.players.find((p) => p.id === conn.peer)) {
         state.players.push({
           id: conn.peer,
-          name: String(data.name || '協作者').slice(0, 14),
-          avatar: data.avatar || 'RD',
+          name: String(data.name || '朋友').slice(0, 14),
+          avatar: data.avatar || '🐱',
           score: 0,
           isHost: false,
           correctCount: 0,
         });
       }
-      pushSystemMessage(`[${data.avatar || 'RD'}] ${data.name || '協作者'} 已加入討論空間`);
+      pushSystemMessage(`${data.avatar || '🐱'} ${data.name || '朋友'} 加入了房間！`);
       broadcastState();
       render();
       return;
@@ -602,6 +706,7 @@
     });
   }
 
+  // ===== Host Game Flow =====
   function hostStartGame() {
     clearTimers();
     updateAiHostLabel();
@@ -630,7 +735,7 @@
       p.correctCount = 0;
     });
 
-    pushSystemMessage(`已啟動討論批次・助理引擎：${state.aiHostLabel}`);
+    pushSystemMessage(`🎮 遊戲開始！目前由 ${state.aiHostLabel} 擔任主持人`);
     startRound();
   }
 
@@ -656,7 +761,7 @@
     if (state.settings.gameType === 'twentyq') {
       pushAiMessage('partial', `Ticket #${state.roundIndex + 1} 已建檔，目標保密中。請開始提問或直接提交結論。`);
     } else {
-      pushAiMessage('partial', `RCA 工單《${q.title}》已建立，請檢閱左側摘要並提出是非問題，猜出關鍵答案即自動公布完整真相。`);
+      pushAiMessage('partial', `RCA 工單《${q.title}》已建立，請檢閱左側摘要並提出是非問題。`);
     }
 
     broadcastState();
@@ -689,11 +794,13 @@
       state.askCount += 1;
       const q = state.deck[state.roundIndex];
 
+      // 1. LOCAL FAST-PATH (0 API quota!) for 20 Questions exact match
       if (state.settings.gameType === 'twentyq' && isExactTwentyQMatch(rawText, q)) {
-        awardWin(player, rawText, '完全命中目標規格，本工單已標記為結案。');
+        awardWin(player, rawText, '太神啦！直接正中紅心 🎯');
         return;
       }
 
+      // Push player's message immediately so both players see it in real time
       state.messages.push({
         id: Date.now() + Math.random(),
         type: 'guess',
@@ -706,6 +813,7 @@
       broadcastState();
       renderChat();
 
+      // Queue for AI Host (1.4s batching to save quota when both players type together!)
       queueForAiHost({ player, text: rawText });
     } else if (action.type === 'REQUEST_HINT' && state.phase === 'playing') {
       if (state.unlockedHints < 1) {
@@ -718,7 +826,7 @@
     } else if (action.type === 'VOTE_SKIP' && state.phase === 'playing') {
       if (!state.skipVotes.includes(player.id)) {
         state.skipVotes.push(player.id);
-        pushSystemMessage(`${player.name} 提議結案看結論 (${state.skipVotes.length}/${state.players.length})`);
+        pushSystemMessage(`⏭️ ${player.name} 選擇看真相 (${state.skipVotes.length}/${state.players.length})`);
       }
       if (state.skipVotes.length >= state.players.length) {
         endRound({ skipped: true });
@@ -727,13 +835,14 @@
         render();
       }
     } else if (action.type === 'REQUEST_REMATCH' && state.phase === 'finished') {
-      pushSystemMessage(`${player.name} 請求開啟新批次`);
+      pushSystemMessage(`🔄 ${player.name} 想再玩一局！`);
       broadcastState();
-      showToast(`${player.name} 請求開啟新批次`);
+      showToast(`${player.name} 想再玩一局！`);
     }
   }
 
   function awardWin(player, guessText, aiPraise) {
+    const q = state.deck[state.roundIndex];
     const elapsed = state.settings.timePerRound > 0
       ? state.settings.timePerRound - state.timeLeft
       : state.askCount;
@@ -765,7 +874,7 @@
       senderName: player.name,
       senderAvatar: player.avatar,
       text: guessText,
-      badge: `+${points} pt`,
+      badge: `+${points} 分！`,
     });
     if (aiPraise) pushAiMessage('solved', aiPraise);
     trimMessages();
@@ -774,6 +883,7 @@
     endRound({ winner: { id: player.id, name: player.name, avatar: player.avatar, points } });
   }
 
+  // ===== Frugal AI Host Batching & Calling =====
   function queueForAiHost(entry) {
     pendingBatch.push(entry);
     state.aiThinking = true;
@@ -805,7 +915,7 @@
         state.aiCallCount += 1;
       } catch (err) {
         console.warn('AI call failed, falling back to offline host:', err);
-        showToast(`API 異常（已切換離線引擎）：${err.message || '請檢查 Key'}`);
+        showToast(`AI 連線異常（可點上方「API 設定」更換 Key，已暫時切換離線主持）：${err.message || '請檢查 Key'}`);
       }
     }
 
@@ -813,6 +923,7 @@
       result = evaluateOfflineHost(batch, q);
     }
 
+    // Round might have ended while awaiting API
     if (state.phase !== 'playing') {
       state.aiThinking = false;
       return;
@@ -825,11 +936,11 @@
 
     if (result.verdict === 'solved') {
       const solver = batch[batch.length - 1].player;
-      awardWin(solver, batch[batch.length - 1].text, result.reply || '命中核心答案，自動公布完整真相！');
+      awardWin(solver, batch[batch.length - 1].text, result.reply || '恭喜破案！真相大白 🎉');
       return;
     }
 
-    pushAiMessage(result.verdict || 'partial', result.reply || '請繼續釐清條件。');
+    pushAiMessage(result.verdict || 'partial', result.reply || '繼續追問看看！');
     broadcastState();
     renderGameHudAndMeters();
     renderChat();
@@ -890,6 +1001,7 @@
         body: makeBody(true),
       });
       if (res.status === 400) {
+        // Fallback if model does not support thinkingBudget: 0
         res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -904,6 +1016,7 @@
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       return parseAiJson(text);
     } else {
+      // Groq (OpenAI-compatible)
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -938,36 +1051,37 @@
     return {
       verdict: VERDICT_META[parsed.verdict] ? parsed.verdict : 'partial',
       heat: Number(parsed.heat ?? state.heat),
-      reply: String(parsed.reply || '收到。').slice(0, 60),
+      reply: String(parsed.reply || '嗯哼，繼續問下去！').slice(0, 90),
     };
   }
 
-  async function testAiConnection() {
+  async function testAiConnection(btnEl = els.testAiBtn) {
     if (aiConfig.provider === 'offline') {
-      showToast('目前為離線規則引擎，無需測試 API');
+      showToast('目前為零額度離線模式，無需測試 API！');
       return;
     }
     if (!aiConfig.apiKey.trim()) {
-      showToast('請先輸入 API Key');
+      showToast('請先貼上 API Key 再測試！');
       return;
     }
-    els.testAiBtn.disabled = true;
-    els.testAiBtn.textContent = '測試中…';
+    btnEl.disabled = true;
+    btnEl.textContent = '測試中…';
+    const oldType = state.settings.gameType;
     try {
       const dummyQ = { answer: '蘋果', category: '水果', tags: ['紅', '甜'] };
-      const oldType = state.settings.gameType;
       state.settings.gameType = 'twentyq';
       const r = await callAiHostApi([{ player: { name: '測試' }, text: '是吃的嗎？' }], dummyQ);
-      state.settings.gameType = oldType;
-      showToast(`連線成功・回覆：「${r.reply}」`);
+      showToast(`✅ 連線成功！AI 回覆：「${r.reply}」`);
     } catch (err) {
-      showToast(`測試失敗：${err.message}`);
+      showToast(`❌ 測試失敗：${err.message}`);
     } finally {
-      els.testAiBtn.disabled = false;
-      els.testAiBtn.textContent = '測試連線';
+      state.settings.gameType = oldType;
+      btnEl.disabled = false;
+      btnEl.textContent = '測試連線';
     }
   }
 
+  // ===== Zero-Quota Smart Offline Host Fallback =====
   function evaluateOfflineHost(batch, question) {
     const combined = batch.map((b) => b.text).join(' ');
     const norm = normalize(combined);
@@ -975,13 +1089,13 @@
     if (state.settings.gameType === 'twentyq') {
       const t = question.traits || {};
       const checks = [
-        { re: /吃|食物|料理|美食|喝|飲料/, val: t.edible || t.drink, yes: '是。', no: '不是。' },
-        { re: /飲料|喝/, val: t.drink, yes: '是。', no: '不是。' },
-        { re: /活|動物|生物|會動/, val: t.alive, yes: '是。', no: '不是。' },
-        { re: /甜/, val: t.sweet, yes: '是。', no: '不是。' },
-        { re: /台灣|夜市/, val: t.taiwan, yes: '是。', no: '不是。' },
-        { re: /大|比手機大/, val: t.big, yes: '是。', no: '不是。' },
-        { re: /人造|發明|買/, val: t.humanMade, yes: '是。', no: '不是。' },
+        { re: /吃|食物|料理|美食|喝|飲料/, val: t.edible || t.drink, yes: '沒錯，這東西可以入口！', no: '不行啦，這東西不能吃喔 😂' },
+        { re: /飲料|喝/, val: t.drink, yes: '賓果！是喝的沒錯 🧋', no: '不是飲料喔～' },
+        { re: /活|動物|生物|會動/, val: t.alive, yes: '答對了，它是有生命的！', no: '它不是活的生物喔！' },
+        { re: /甜/, val: t.sweet, yes: '對，通常是甜甜的味道！', no: '它不是甜的～' },
+        { re: /台灣|夜市/, val: t.taiwan, yes: '跟台灣超有關係！', no: '不一定跟台灣有關喔～' },
+        { re: /大|比手機大/, val: t.big, yes: '體型蠻大的，比手機大得多！', no: '不算太大喔～' },
+        { re: /人造|發明|買/, val: t.humanMade, yes: '是的，這是人類做出來的！', no: '這不是人造物，比較偏自然界喔！' },
       ];
 
       for (const c of checks) {
@@ -991,19 +1105,34 @@
         }
       }
 
+      // Check tag hits
       const hits = (question.tags || []).filter((tag) => norm.includes(normalize(tag)));
       if (hits.length > 0) {
-        return { verdict: 'close', heat: Math.min(92, state.heat + 18), reply: '方向接近。' };
+        return {
+          verdict: 'close',
+          heat: Math.min(92, state.heat + 20),
+          reply: `🔥 抓到關鍵字「${hits[0]}」了！非常接近，再往這個方向猜！`,
+        };
       }
 
+      // Partial char overlap with answer
       const ans = normalize(question.answer);
       const common = [...norm].filter((ch) => ans.includes(ch)).length;
       if (common >= 1 && norm.length <= 8) {
-        return { verdict: 'close', heat: Math.min(95, state.heat + 20), reply: '非常接近。' };
+        return {
+          verdict: 'close',
+          heat: Math.min(95, state.heat + 22),
+          reply: '🔥 哎呀！你的猜測裡已經有字跟答案重疊了，快猜到了！',
+        };
       }
 
-      return { verdict: 'no', heat: Math.min(80, state.heat + 3), reply: '不符合。' };
+      return {
+        verdict: 'no',
+        heat: Math.min(80, state.heat + 4),
+        reply: '嗯～還沒命中重點，試試問「是吃的嗎？」「會動嗎？」或點下方提示吧！（貼上免費 Gemini Key 可開啟全自由 AI 對話）',
+      };
     } else {
+      // Turtle soup offline keyword evaluation
       const kws = question.keywords || [];
       const hits = kws.filter((kw) => norm.includes(normalize(kw)));
       if (hits.length >= 1) {
@@ -1013,7 +1142,11 @@
           reply: `命中關鍵答案（${hits[0]}），自動公布完整真相！`,
         };
       }
-      return { verdict: 'irrelevant', heat: Math.min(70, state.heat + 4), reply: '非關鍵條件。' };
+      return {
+        verdict: 'irrelevant',
+        heat: Math.min(70, state.heat + 5),
+        reply: '此方向與核心關聯較低，可換個方向提問。',
+      };
     }
   }
 
@@ -1045,6 +1178,7 @@
     clearTimers();
     state.roundIndex += 1;
     if (state.settings.rounds === 0 && state.roundIndex >= state.deck.length) {
+      // Endless mode: reshuffle bank and append a fresh batch
       let pool = [];
       if (state.settings.gameType === 'twentyq') {
         const bank = window.TWENTY_Q_BANK || [];
@@ -1110,11 +1244,15 @@
     return candidates.includes(g);
   }
 
+  // ===== Rendering =====
   function render() {
     Object.values(screens).forEach((s) => s.classList.remove('active'));
 
     els.aiUsagePill.classList.toggle('hidden', state.phase === 'lobby' || state.phase === 'waiting');
-    els.aiUsageText.textContent = `API 呼叫：${state.aiCallCount} 次`;
+    els.aiUsageText.textContent = `AI 呼叫：${state.aiCallCount} 次`;
+    if (els.openAiModalBtn) {
+      els.openAiModalBtn.classList.toggle('hidden', !isHost || state.phase === 'lobby' || state.phase === 'waiting');
+    }
 
     if (state.phase === 'lobby') {
       screens.lobby.classList.add('active');
@@ -1139,20 +1277,20 @@
       row.className = 'player-row';
       row.innerHTML = `
         <div class="player-info">
-          <span class="player-avatar">${escapeHtml(p.avatar)}</span>
+          <span class="player-avatar">${p.avatar}</span>
           <span>${escapeHtml(p.name)}${p.id === myId ? '（你）' : ''}</span>
         </div>
-        <span class="badge ${p.isHost ? 'badge-primary' : 'badge-accent'}">${p.isHost ? '主持端' : '已連線'}</span>
+        <span class="badge ${p.isHost ? 'badge-primary' : 'badge-accent'}">${p.isHost ? '房主' : '已就緒'}</span>
       `;
       els.playersList.appendChild(row);
     });
 
     els.waitingHint.textContent = state.players.length < 2
-      ? '等待協作者輸入空間 ID 連線中…（主持端也可先啟動單人測試）'
-      : '所有成員皆已連線，主持端可隨時啟動討論。';
+      ? '等待朋友輸入代碼加入中…（房主也可先按「開始遊戲」單人測試！）'
+      : '兩位玩家都已連線！房主可以隨時開始遊戲 🎉';
 
     els.startGameBtn.classList.toggle('hidden', !isHost);
-    els.settingsLockNote.textContent = isHost ? '' : '（僅主持端可調整）';
+    els.settingsLockNote.textContent = isHost ? '' : '（僅房主可調整）';
 
     els.gametypeSelect.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.value === state.settings.gameType);
@@ -1161,8 +1299,8 @@
 
     const isTurtle = state.settings.gameType === 'turtle';
     els.gametypeDesc.textContent = isTurtle
-      ? '系統提供事件摘要，雙方透過是非題釐清脈絡，猜出關鍵答案即自動公布完整真相（海龜湯模式）。'
-      : '系統鎖定目標規格（不公開主題），雙方透過提問逐步收斂條件（20 問模式）。';
+      ? '網頁出一個懸疑謎面，你跟朋友輪流問是非題，AI 主持人回答「是／不是／接近了」帶你們揭開真相！'
+      : '網頁抽一個神秘目標，你們自由發問「是吃的嗎？」「會動嗎？」，AI 主持人即時吐槽並給冷熱度提示！';
 
     if (els.categoryWrap) els.categoryWrap.classList.toggle('hidden', isTurtle);
     els.categorySelect.value = state.settings.category;
@@ -1177,7 +1315,7 @@
     els.aiConfigBox.classList.toggle('hidden', !isHost);
     els.guestAiBadge.classList.toggle('hidden', isHost);
     if (!isHost) {
-      els.guestAiBadge.textContent = `目前空間助理引擎：${state.aiHostLabel}`;
+      els.guestAiBadge.textContent = `目前房間主持人：${state.aiHostLabel}`;
     }
   }
 
@@ -1192,8 +1330,8 @@
       lastOverlayShown = false;
       renderQuickChips();
       els.guessInput.placeholder = isTurtle
-        ? '輸入是非題或直接輸入關鍵答案（命中即自動公布真相）…'
-        : '輸入提問（如：是吃的嗎？）或直接提交結論…';
+        ? '問是非題（如：主角是人嗎？）或直接說出你的推理真相！'
+        : '自由提問（如：是吃的嗎？）或直接猜答案！';
       els.guessInput.focus();
     }
 
@@ -1252,20 +1390,20 @@
     });
 
     if (state.settings.timePerRound > 0) {
-      els.timerText.textContent = `${state.timeLeft}s`;
+      els.timerText.textContent = state.timeLeft;
       const pct = Math.max(0, Math.min(100, (state.timeLeft / state.settings.timePerRound) * 100));
       els.timerBarFill.style.width = `${pct}%`;
       const isUrgent = state.timeLeft <= 10;
       els.timerText.classList.toggle('urgent', isUrgent);
       els.timerBarFill.classList.toggle('urgent', isUrgent);
     } else {
-      els.timerText.textContent = '∞';
+      els.timerText.textContent = '♾️';
       els.timerBarFill.style.width = '100%';
       els.timerText.classList.remove('urgent');
       els.timerBarFill.classList.remove('urgent');
     }
 
-    els.qMeta.textContent = `討論則數：${state.askCount}`;
+    els.qMeta.textContent = `已提問：${state.askCount} 次`;
     els.heatBarFill.style.width = `${state.heat}%`;
     els.heatStatus.textContent = getHeatLabel(state.heat);
 
@@ -1344,7 +1482,7 @@
         div.className = `msg ${m.type === 'correct' ? 'msg-correct' : ''}`;
         div.innerHTML = `
           <div class="msg-meta">
-            <span class="msg-sender">[${escapeHtml(m.senderAvatar || '')}] ${escapeHtml(m.senderName || '')}</span>
+            <span class="msg-sender">${m.senderAvatar || ''} ${escapeHtml(m.senderName || '')}</span>
             ${m.badge ? `<span>${escapeHtml(m.badge)}</span>` : ''}
           </div>
           <div>${escapeHtml(m.text)}</div>
@@ -1404,6 +1542,7 @@
     `;
   }
 
+  // ===== Utilities =====
   function setConnectionStatus(type, text) {
     els.connPill.className = `conn-pill status-${type}`;
     els.connText.textContent = text;
@@ -1441,6 +1580,7 @@
       .replace(/"/g, '&quot;');
   }
 
+  // ===== Web Audio Sound Effects =====
   function playSound(kind) {
     if (muted) return;
     try {
@@ -1452,24 +1592,42 @@
       gain.connect(audioCtx.destination);
 
       if (kind === 'correct') {
-        osc.type = 'sine';
+        osc.type = 'triangle';
         osc.frequency.setValueAtTime(523.25, now);
         osc.frequency.setValueAtTime(659.25, now + 0.08);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
         osc.start(now);
-        osc.stop(now + 0.25);
+        osc.stop(now + 0.42);
       } else if (kind === 'pop') {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(420, now);
-        gain.gain.setValueAtTime(0.04, now);
+        osc.frequency.exponentialRampToValueAtTime(600, now + 0.06);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } else if (kind === 'tick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.06, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
         osc.start(now);
         osc.stop(now + 0.05);
+      } else if (kind === 'buzzer') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(140, now + 0.28);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
       }
     } catch (_) {}
   }
 
+  // Stealth office mode: disable flashy confetti
   function launchConfetti() {}
 
   init();
