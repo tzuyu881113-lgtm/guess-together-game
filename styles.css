@@ -249,14 +249,17 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--surface);
+  overflow: hidden;
 }
 
 .col-headers {
   display: grid;
-  grid-template-columns: 42px repeat(8, minmax(0, 1fr));
+  grid-template-columns: 42px repeat(18, 120px);
   background: var(--surface-sub);
   border-bottom: 1px solid var(--border);
   user-select: none;
+  overflow: hidden;
+  width: 100%;
 }
 
 .corner-cell {
@@ -273,43 +276,54 @@ body {
   font-weight: 600;
   color: var(--muted);
   border-right: 1px solid var(--border);
+  box-sizing: border-box;
 }
 
 .sheets-canvas-row {
   flex: 1;
   display: flex;
   min-height: 0;
+  position: relative;
+  overflow: hidden;
 }
 
 .row-gutter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
   width: 42px;
-  flex-shrink: 0;
   background: var(--surface-sub);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   user-select: none;
+  overflow: hidden;
 }
 
 .row-gutter div {
   height: 26px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.72rem;
   color: var(--muted);
   border-bottom: 1px solid var(--border-light);
+  box-sizing: border-box;
 }
 
 .sheets-content {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px 18px;
+  margin-left: 42px;
+  padding: 13px 16px 26px;
   background-color: #ffffff;
   background-image:
-    linear-gradient(to right, #f1f3f4 1px, transparent 1px),
-    linear-gradient(to bottom, #f1f3f4 1px, transparent 1px);
+    linear-gradient(to right, transparent 119px, #e8eaed 119px, #e8eaed 120px),
+    linear-gradient(to bottom, transparent 25px, #e8eaed 25px, #e8eaed 26px);
   background-size: 120px 26px;
+  background-position: 0 0;
 }
 
 /* Bottom Sheet Tabs Footer */
@@ -1461,6 +1475,10 @@ input[type="password"]:focus,
   .col-headers,
   .row-gutter {
     display: none;
+  }
+
+  .sheets-content {
+    margin-left: 0;
   }
 
   .chat-panel {
