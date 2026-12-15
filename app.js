@@ -983,8 +983,8 @@
         '1. 先在 check 欄位核對玩家提問與【湯底真相】的邏輯關係。',
         '2. 符合湯底或邏輯必然成立 -> verdict="yes"；與湯底矛盾 -> verdict="no"；湯底未提及且不影響破案 -> verdict="irrelevant"。',
         '3. 若玩家一次問多件事且有對有錯 -> verdict="partial"，reply 簡短指出哪部分符合、哪部分不符（不劇透）。',
-        '4. 若玩家還沒說出關鍵字但方向已經非常接近 -> verdict="close"。',
-        '5. 【自動公布規則】只要玩家猜出【破案核心要素】的關鍵答案（即使只打出簡短詞語或一句話，完全不需要寫出完整前後脈絡！），就立刻設 verdict="solved"，讓系統自動公布完整湯底！',
+        '4. 若玩家還沒說出關鍵點、或只猜對一半方向 -> verdict="close" 或 "partial"，簡短提示方向對了但還差關鍵細節（絕不劇透）。',
+        '5. 【嚴格破案條件】玩家必須明確猜出【破案核心要素】的「關鍵因果或具體真相」（不能只猜到一個模糊詞、單一字眼或大方向就判破案！），才可設 verdict="solved"，讓系統公布完整湯底。',
         '6. reply 限 25 字內、語氣冷靜精準，不可主動給未問到的提示。',
         '回傳嚴格 JSON：{"check":"內部邏輯比對(25字內)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度,"reply":"25字內精準裁判回覆"}',
       ].join('\n');
@@ -1141,14 +1141,22 @@
         reply: '嗯～還沒命中重點，試試問「是吃的嗎？」「會動嗎？」或點下方提示吧！（貼上免費 Gemini Key 可開啟全自由 AI 對話）',
       };
     } else {
-      // Turtle soup offline keyword evaluation
+      // Turtle soup offline keyword evaluation (stricter: require >= 2 keyword hits)
       const kws = question.keywords || [];
       const hits = kws.filter((kw) => norm.includes(normalize(kw)));
-      if (hits.length >= 1) {
+      const need = kws.length >= 2 ? 2 : 1;
+      if (hits.length >= need) {
         return {
           verdict: 'solved',
           heat: 100,
-          reply: `命中關鍵答案（${hits[0]}），自動公布完整真相！`,
+          reply: `命中關鍵真相（${hits.slice(0, 2).join('、')}），公布完整結論！`,
+        };
+      }
+      if (hits.length === 1) {
+        return {
+          verdict: 'close',
+          heat: Math.min(88, state.heat + 22),
+          reply: '方向非常接近！但還差關鍵細節，試著把完整原因說清楚！',
         };
       }
       return {
