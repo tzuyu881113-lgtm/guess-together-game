@@ -193,7 +193,56 @@
     restoreAiConfigUI();
     checkUrlRoom();
     bindEvents();
+    initDraggablePanels();
     setConnectionStatus('idle', '尚未連線');
+  }
+
+  function initDraggablePanels() {
+    let topZ = 20;
+    document.querySelectorAll('.sheets-content .panel').forEach((panel) => {
+      const handle = panel.querySelector(':scope > .sheet-section-bar');
+      if (!handle) return;
+      handle.title = '按住可拖曳移動位置（雙擊還原預設位置）';
+      let posX = 0;
+      let posY = 0;
+      let startX = 0;
+      let startY = 0;
+      let dragging = false;
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button, input, select, a')) return;
+        dragging = true;
+        startX = e.clientX - posX;
+        startY = e.clientY - posY;
+        topZ += 1;
+        panel.style.position = 'relative';
+        panel.style.zIndex = String(topZ);
+        panel.classList.add('is-dragging');
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        posX = e.clientX - startX;
+        posY = e.clientY - startY;
+        panel.style.transform = `translate(${posX}px, ${posY}px)`;
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        panel.classList.remove('is-dragging');
+      };
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+
+      handle.addEventListener('dblclick', () => {
+        posX = 0;
+        posY = 0;
+        panel.style.transform = '';
+        panel.style.zIndex = '';
+      });
+    });
   }
 
   function renderAvatarPicker() {
