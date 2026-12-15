@@ -162,42 +162,145 @@ body {
   padding: 0 14px;
 }
 
+.sheets-doc-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.sheets-header-util-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-secondary);
+  margin-right: 6px;
+}
+
 /* Formatting Toolbar */
 .sheets-toolbar {
   margin: 2px 14px 6px;
-  padding: 4px 14px;
+  padding: 0 12px;
+  height: 36px;
   background: var(--toolbar-bg);
   border-radius: 20px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
-  color: var(--text-secondary);
+  color: #444746;
   font-size: 0.78rem;
   user-select: none;
+}
+
+.tb-search-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #444746;
+  border-radius: 16px;
+  height: 26px;
+  padding: 0 12px 0 9px;
+  min-width: 82px;
+  font-size: 0.78rem;
+  margin-right: 4px;
+  flex-shrink: 0;
 }
 
 .tb-group {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
   white-space: nowrap;
 }
 
 .tb-item {
-  padding: 2px 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 5px;
   border-radius: 4px;
+  line-height: 1;
+}
+
+.tb-item:hover {
+  background: rgba(68, 71, 70, 0.08);
 }
 
 .tb-select {
-  padding: 2px 6px;
+  padding: 0 6px;
+}
+
+.tb-font-select {
+  min-width: 72px;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.tb-caret {
+  font-size: 0.65rem;
+  margin-left: 1px;
+  color: #444746;
+}
+
+.tb-txt {
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.tb-dec {
+  font-size: 0.74rem;
+  flex-direction: column;
+  line-height: 0.9;
+}
+
+.tb-dec small {
+  font-size: 0.62rem;
+}
+
+.tb-size-group {
+  gap: 2px;
+}
+
+.tb-size-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 22px;
+  border: 1px solid #747775;
+  border-radius: 3px;
+  background: transparent;
+  font-size: 0.78rem;
+  color: #1f1f1f;
+}
+
+.tb-bold { font-weight: 700; font-family: Georgia, serif; font-size: 0.85rem; }
+.tb-italic { font-style: italic; font-family: Georgia, serif; font-size: 0.88rem; }
+.tb-strike { text-decoration: line-through; font-size: 0.84rem; }
+.tb-color-a {
+  font-weight: 600;
+  border-bottom: 3px solid #1f1f1f;
+  height: 20px;
+  padding: 0 4px;
+}
+.tb-fill-bucket {
+  border-bottom: 3px solid #4fc3f7;
+  height: 22px;
+}
+.tb-muted-icon {
+  opacity: 0.45;
 }
 
 .tb-sep {
   width: 1px;
-  height: 16px;
+  height: 18px;
   background: #c7c7c7;
   flex-shrink: 0;
+  margin: 0 2px;
 }
 
 /* Formula Bar */
