@@ -40,6 +40,11 @@
     modalAiKeyWrap: $('modal-ai-key-wrap'),
     modalAiKey: $('modal-ai-key'),
     modalTestAiBtn: $('modal-test-ai-btn'),
+    inviteModalOverlay: $('invite-modal-overlay'),
+    inviteRoomCode: $('invite-room-code'),
+    inviteNicknameInput: $('invite-nickname-input'),
+    inviteCancelBtn: $('invite-cancel-btn'),
+    inviteJoinBtn: $('invite-join-btn'),
     connPill: $('conn-pill'),
     connText: $('conn-text'),
     muteBtn: $('mute-btn'),
@@ -337,7 +342,21 @@
     const params = new URLSearchParams(window.location.search);
     const code = params.get('room');
     if (code) {
-      els.roomCodeInput.value = code.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10);
+      const cleanCode = code.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10);
+      els.roomCodeInput.value = cleanCode;
+      if (cleanCode && els.inviteModalOverlay) {
+        if (els.inviteRoomCode) els.inviteRoomCode.textContent = cleanCode;
+        if (els.inviteNicknameInput) {
+          els.inviteNicknameInput.value = els.nicknameInput.value || '';
+        }
+        els.inviteModalOverlay.classList.remove('hidden');
+        setTimeout(() => {
+          if (els.inviteNicknameInput) {
+            els.inviteNicknameInput.focus();
+            els.inviteNicknameInput.select();
+          }
+        }, 50);
+      }
     }
   }
 
@@ -370,6 +389,30 @@
     els.roomCodeInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') handleJoinRoom();
     });
+
+    // Invite link quick-join modal
+    const submitInviteJoin = () => {
+      if (els.inviteNicknameInput) {
+        const nameVal = els.inviteNicknameInput.value.trim();
+        if (nameVal) {
+          els.nicknameInput.value = nameVal;
+          updateSheetsAvatar(nameVal);
+        }
+      }
+      if (els.inviteModalOverlay) els.inviteModalOverlay.classList.add('hidden');
+      handleJoinRoom();
+    };
+    if (els.inviteJoinBtn) els.inviteJoinBtn.addEventListener('click', submitInviteJoin);
+    if (els.inviteNicknameInput) {
+      els.inviteNicknameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitInviteJoin();
+      });
+    }
+    if (els.inviteCancelBtn) {
+      els.inviteCancelBtn.addEventListener('click', () => {
+        if (els.inviteModalOverlay) els.inviteModalOverlay.classList.add('hidden');
+      });
+    }
 
     els.copyCodeBtn.addEventListener('click', () => copyText(roomCode, '已複製房間代碼！'));
     els.copyLinkBtn.addEventListener('click', () => {
