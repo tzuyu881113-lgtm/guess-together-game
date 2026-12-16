@@ -68,6 +68,8 @@
     gametypeDesc: $('gametype-desc'),
     categoryWrap: $('category-wrap'),
     categorySelect: $('category-select'),
+    turtleSourceWrap: $('turtle-source-wrap'),
+    turtleSourceSelect: $('turtle-source-select'),
     scoreModeSelect: $('score-mode-select'),
     roundsSelect: $('rounds-select'),
     timeSelect: $('time-select'),
@@ -165,6 +167,7 @@
         gameType: 'twentyq',
         mode: 'versus',
         category: 'all',
+        turtleSource: 'bank',
         rounds: 5,
         timePerRound: 120,
       },
@@ -303,7 +306,7 @@
     } else if (provider === 'groq') {
       const list = groqLiveModels.length > 0
         ? groqLiveModels
-        : ['qwen/qwen3-32b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+        : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'];
       modelSelectEl.innerHTML = list
         .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)
         .join('');
@@ -445,10 +448,11 @@
       });
     });
 
-    [els.categorySelect, els.scoreModeSelect, els.roundsSelect, els.timeSelect].forEach((sel) => {
+    [els.categorySelect, els.turtleSourceSelect, els.scoreModeSelect, els.roundsSelect, els.timeSelect].filter(Boolean).forEach((sel) => {
       sel.addEventListener('change', () => {
         if (!isHost) return;
         state.settings.category = els.categorySelect.value;
+        if (els.turtleSourceSelect) state.settings.turtleSource = els.turtleSourceSelect.value;
         state.settings.mode = els.scoreModeSelect.value;
         state.settings.rounds = parseInt(els.roundsSelect.value, 10);
         state.settings.timePerRound = parseInt(els.timeSelect.value, 10);
@@ -844,12 +848,104 @@
     startRound();
   }
 
-  function startRound() {
+  async function generateAiTurtleSoup(usedTitles = []) {
+    const useRealAi = aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5;
+    if (!useRealAi) return null;
+
+    const avoidList = usedTitles.slice(-12).join('、') || '無';
+    const sysPrompt = [
+      '你是頂級本格推理與高難度海龜湯出題大師（繁體中文）。',
+      '請原創一道「高難度、多層反轉、邏輯嚴密、細思極恐或本格推理」的海龜湯題目。',
+      '【嚴格禁止老梗】：絕對禁止雕像/冰雕/蠟像/娃娃/牆壁藏屍、人肉湯、床底/衣櫃有人、監視器循環畫面、夢境/精神病這類一秒就猜到的爛梗！',
+      '【出題標準】：',
+      '1. surface（湯面）：60~110字，表面看似日常卻充滿詭異矛盾，玩家無法一秒猜中，必須問 5~10 個是非題抽絲剝繭。',
+      '2. truth（湯底）：80~160字，邏輯完全自洽、令人拍案叫絕的真相。',
+      '3. keyFacts：1~2句破案核心要素。',
+      '4. hints：1句不破梗的緊急補充說明。',
+      `5. 不可與這些已出過的題目重複：${avoidList}`,
+      '回傳嚴格 JSON：{"title":"4~8字標題","category":"高難度推理","surface":"湯面","truth":"湯底","keyFacts":["核心真相"],"keywords":["關鍵詞1","關鍵詞2"],"hints":["緊急補充說明"]}',
+    ].join('\n');
+
+    try {
+      let text = '';
+      if (aiConfig.provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: '請出一道全新高難度原創海龜湯題目。' }] }],
+            generationConfig: { temperature: 0.9, maxOutputTokens: 520, responseMimeType: 'application/json' },
+          }),
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } else {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aiConfig.apiKey}`,
+          },
+          body: JSON.stringify({
+            model: aiConfig.model,
+            temperature: 0.9,
+            max_tokens: 520,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: '請出一道全新高難度原創海龜湯題目。' },
+            ],
+          }),
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        text = data?.choices?.[0]?.message?.content || '';
+      }
+      const cleaned = String(text || '').replace(/```json|```/gi, '').trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(match ? match[0] : cleaned);
+      if (!parsed.title || !parsed.surface || !parsed.truth) return null;
+      state.aiCallCount += 1;
+      return {
+        title: String(parsed.title).slice(0, 20),
+        category: String(parsed.category || 'AI 原創燒腦'),
+        isAiGenerated: true,
+        surface: String(parsed.surface),
+        truth: String(parsed.truth),
+        keyFacts: Array.isArray(parsed.keyFacts) && parsed.keyFacts.length ? parsed.keyFacts : [String(parsed.truth)],
+        keywords: Array.isArray(parsed.keywords) && parsed.keywords.length ? parsed.keywords : [],
+        hints: Array.isArray(parsed.hints) && parsed.hints.length ? parsed.hints : ['試著從主角的真實身分與現場環境著手提問。'],
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function startRound() {
     clearTimers();
-    const q = state.deck[state.roundIndex];
+    let q = state.deck[state.roundIndex];
     if (!q) {
       finishGame();
       return;
+    }
+
+    if (state.settings.gameType === 'turtle' && state.settings.turtleSource === 'ai') {
+      state.phase = 'playing';
+      state.aiThinking = true;
+      pushSystemMessage('🤖 Copilot 正在現場原創高難度海龜湯題目…');
+      broadcastState();
+      render();
+      const usedTitles = state.deck.slice(0, state.roundIndex).map((item) => item.title).filter(Boolean);
+      const aiQ = await generateAiTurtleSoup(usedTitles);
+      if (aiQ) {
+        state.deck[state.roundIndex] = aiQ;
+        q = aiQ;
+      } else {
+        showToast('AI 原創題目生成失敗或未設定 Key，已自動改用內建高難度題庫');
+      }
     }
 
     state.phase = 'playing';
@@ -1433,6 +1529,11 @@
       : '網頁抽一個神秘目標，你們自由發問「是吃的嗎？」「會動嗎？」，AI 主持人即時吐槽並給冷熱度提示！';
 
     if (els.categoryWrap) els.categoryWrap.classList.toggle('hidden', isTurtle);
+    if (els.turtleSourceWrap) els.turtleSourceWrap.classList.toggle('hidden', !isTurtle);
+    if (els.turtleSourceSelect) {
+      els.turtleSourceSelect.value = state.settings.turtleSource || 'bank';
+      els.turtleSourceSelect.disabled = !isHost;
+    }
     els.categorySelect.value = state.settings.category;
     els.scoreModeSelect.value = state.settings.mode;
     els.roundsSelect.value = String(state.settings.rounds);
@@ -1479,10 +1580,10 @@
     els.roundPill.textContent = state.settings.rounds === 0
       ? `Ticket #${state.roundIndex + 1} (無限)`
       : `Ticket #${state.roundIndex + 1} / ${state.deck.length}`;
-    els.qCategory.textContent = isTurtle ? '異常案件' : '機密目標';
+    els.qCategory.textContent = isTurtle ? (q.isAiGenerated ? '✨ AI 原創' : '異常案件') : '機密目標';
 
     if (isTurtle) {
-      els.qTitle.textContent = `[工單] ${q.title}`;
+      els.qTitle.textContent = q.isAiGenerated ? `[AI原創] ${q.title}` : `[工單] ${q.title}`;
       els.qTitle.classList.remove('hidden');
       els.qPrompt.textContent = q.surface;
       els.heatLabel.textContent = '根因釐清進度';

@@ -433,6 +433,13 @@
                       <option value="地點與名勝">區域與地標</option>
                     </select>
                   </div>
+                  <div class="setting-block flex-1 hidden" id="turtle-source-wrap">
+                    <label for="turtle-source-select">題目來源</label>
+                    <select id="turtle-source-select" class="select-input">
+                      <option value="bank">內建高難度題庫（40 題燒腦精選）</option>
+                      <option value="ai">AI 即時原創燒腦題（無限不重複）</option>
+                    </select>
+                  </div>
                   <div class="setting-block flex-1">
                     <label for="score-mode-select">績效計算</label>
                     <select id="score-mode-select" class="select-input">
@@ -644,7 +651,7 @@
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="questions.js?v=20261215c"></script>
-  <script src="app.js?v=20261216e"></script>
+  <script src="questions.js?v=20261216f"></script>
+  <script src="app.js?v=20261216f"></script>
 </body>
 </html>
