@@ -247,6 +247,38 @@
     updateAiHostLabel();
   }
 
+  let groqLiveModels = [];
+
+  async function fetchGroqModels(apiKey) {
+    if (!apiKey || !apiKey.trim()) return [];
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { Authorization: `Bearer ${apiKey.trim()}` },
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const skipRe = /whisper|tts|guard|embed|moderation|audio|playai|orpheus/i;
+      const list = (data.data || [])
+        .map((m) => m.id)
+        .filter((id) => id && !skipRe.test(id))
+        .sort();
+      if (list.length > 0) {
+        groqLiveModels = list;
+        if (!groqLiveModels.includes(aiConfig.model)) {
+          aiConfig.model = groqLiveModels[0];
+          localStorage.setItem('gt_ai_model', aiConfig.model);
+        }
+        updateModelOptions();
+        if (els.modalAiModel && els.modalAiProvider && els.modalAiProvider.value === 'groq') {
+          updateModelOptionsFor('groq', els.modalAiModel, els.modalAiModelWrap, els.modalAiKeyWrap);
+        }
+      }
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
   function updateModelOptionsFor(provider, modelSelectEl, modelWrapEl, keyWrapEl) {
     modelWrapEl.classList.toggle('hidden', provider === 'offline');
     keyWrapEl.classList.toggle('hidden', provider === 'offline');
@@ -258,11 +290,13 @@
       `;
       if (!aiConfig.model.startsWith('gemini-3.5')) aiConfig.model = 'gemini-3.5-flash-lite';
     } else if (provider === 'groq') {
-      modelSelectEl.innerHTML = `
-        <option value="llama-3.1-8b-instant">llama-3.1-8b-instant（免費極速）</option>
-        <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile（高智商）</option>
-      `;
-      if (!aiConfig.model.startsWith('llama')) aiConfig.model = 'llama-3.1-8b-instant';
+      const list = groqLiveModels.length > 0
+        ? groqLiveModels
+        : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'];
+      modelSelectEl.innerHTML = list
+        .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)
+        .join('');
+      if (!list.includes(aiConfig.model)) aiConfig.model = list[0];
     }
     modelSelectEl.value = aiConfig.model;
   }
@@ -1090,10 +1124,17 @@
     btnEl.textContent = '測試中…';
     const oldType = state.settings.gameType;
     try {
+      if (aiConfig.provider === 'groq') {
+        const list = await fetchGroqModels(aiConfig.apiKey);
+        if (list.length > 0 && !list.includes(aiConfig.model)) {
+          aiConfig.model = list[0];
+          localStorage.setItem('gt_ai_model', aiConfig.model);
+        }
+      }
       const dummyQ = { answer: '蘋果', category: '水果', tags: ['紅', '甜'] };
       state.settings.gameType = 'twentyq';
       const r = await callAiHostApi([{ player: { name: '測試' }, text: '是吃的嗎？' }], dummyQ);
-      showToast(`✅ 連線成功！AI 回覆：「${r.reply}」`);
+      showToast(`✅ 連線成功（${aiConfig.model}）！AI 回覆：「${r.reply}」`);
     } catch (err) {
       showToast(`❌ 測試失敗：${err.message}`);
     } finally {
