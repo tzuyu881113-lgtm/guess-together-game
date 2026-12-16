@@ -1070,17 +1070,15 @@
       ].join('\n');
     } else {
       systemPrompt = [
-        '你是邏輯極度嚴謹的「海龜湯」繁體中文裁判。你必須嚴格以【湯底真相】作為唯一事實基準，絕不可腦補湯底沒寫的劇情，也絕對禁止洩漏任何線索！',
+        '你是邏輯嚴謹的「海龜湯」繁體中文裁判。嚴格以【湯底真相】為基準，禁止劇透具體答案。',
         `【湯面】：${question.surface}`,
         `【湯底真相】：${question.truth}`,
         `【破案核心要素】：${(question.keyFacts || []).join('；')}`,
         '【裁判規則】：',
-        '1. 先在 check 欄位核對玩家提問與【湯底真相】的邏輯關係。',
-        '2. 符合湯底或邏輯必然成立 -> verdict="yes"；與湯底矛盾 -> verdict="no"；湯底未提及且不影響破案 -> verdict="irrelevant"。',
-        '3. 若玩家一次問多件事且有對有錯 -> verdict="partial"。',
-        '4. 若玩家方向非常接近核心真相但還差關鍵細節 -> verdict="close"。',
-        '5. 【嚴格破案條件】玩家必須明確猜出【破案核心要素】的「關鍵因果或具體真相」（不能只猜到一個模糊詞、單一字眼或大方向就判破案！），才可設 verdict="solved"，讓系統公布完整湯底。',
-        '回傳嚴格 JSON：{"check":"內部邏輯比對(25字內)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度}',
+        '1. 符合湯底 -> verdict="yes"；矛盾 -> verdict="no"；未提及且不影響破案 -> verdict="irrelevant"；對一半錯一半 -> verdict="partial"。',
+        '2. 若玩家方向很接近或追問「還缺什麼」，verdict="close"，並在 hint 欄位用 10 字內只點出「還缺哪個面向」（例如「還差兇手身分」「還差如何進入」「還差背後動機」），絕對禁止說出具體答案名詞！',
+        '3. 【破案條件】只要玩家已經說出事件的核心原因與關鍵真相（不需一字不漏、也不需把所有小細節都講完），就直接設 verdict="solved"，讓系統自動公布完整湯底！',
+        '回傳嚴格 JSON：{"check":"內部核對(20字)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100數字,"hint":"僅close時填10字內缺漏面向，其餘留空"}',
       ].join('\n');
     }
 
@@ -1161,10 +1159,14 @@
     const match = cleaned.match(/\{[\s\S]*\}/);
     const parsed = JSON.parse(match ? match[0] : cleaned);
     const verdict = VERDICT_META[parsed.verdict] ? parsed.verdict : 'partial';
+    const hintText = String(parsed.hint || '').trim().slice(0, 18);
+    const reply = (verdict === 'close' && hintText)
+      ? `非常接近了！（${hintText}）`
+      : (STRICT_REPLIES[verdict] || '部分是。');
     return {
       verdict,
       heat: Number(parsed.heat ?? state.heat),
-      reply: STRICT_REPLIES[verdict] || '部分是。',
+      reply,
     };
   }
 
