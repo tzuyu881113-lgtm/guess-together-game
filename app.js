@@ -262,11 +262,17 @@
       });
       if (!res.ok) return [];
       const data = await res.json();
-      const skipRe = /whisper|tts|guard|embed|moderation|audio|playai|orpheus/i;
+      const skipRe = /whisper|tts|guard|embed|moderation|audio|playai|orpheus|allam/i;
+      const priority = ['qwen/qwen3-32b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
       const list = (data.data || [])
         .map((m) => m.id)
         .filter((id) => id && !skipRe.test(id))
-        .sort();
+        .sort((a, b) => {
+          const pa = priority.indexOf(a);
+          const pb = priority.indexOf(b);
+          if (pa !== -1 || pb !== -1) return (pa === -1 ? 999 : pa) - (pb === -1 ? 999 : pb);
+          return a.localeCompare(b);
+        });
       if (list.length > 0) {
         groqLiveModels = list;
         if (!groqLiveModels.includes(aiConfig.model)) {
@@ -297,7 +303,7 @@
     } else if (provider === 'groq') {
       const list = groqLiveModels.length > 0
         ? groqLiveModels
-        : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'];
+        : ['qwen/qwen3-32b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
       modelSelectEl.innerHTML = list
         .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)
         .join('');
@@ -1057,26 +1063,24 @@
     let systemPrompt = '';
     if (state.settings.gameType === 'twentyq') {
       systemPrompt = [
-        '你是「20問猜謎」繁體中文主持人。嚴格遵守：絕對不可說出答案字眼，也「禁止」主動補充任何玩家沒問到的額外線索、分類、字數或提示！',
+        '你是「20問猜謎」繁體中文裁判。嚴格遵守：絕對禁止洩漏任何答案字眼、分類、特徵或額外提示！',
         `秘密答案：${question.answer}（分類：${question.category}，特徵：${(question.tags || []).join('、')}）`,
-        '你只能針對玩家問的條件簡短回答是／不是／部分是／無關，最多20字，不要主動給提示。',
-        '回傳嚴格 JSON：{"check":"內部核對(15字)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100數字,"reply":"20字內極簡回覆，不額外洩漏線索"}',
+        '你只需要判斷玩家提問與秘密答案的關係，回傳嚴格 JSON：{"check":"內部核對(15字)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100數字}',
         '只有當玩家明確猜中答案時 verdict 才設為 "solved"。',
       ].join('\n');
     } else {
       systemPrompt = [
-        '你是邏輯極度嚴謹的「海龜湯」繁體中文裁判。你必須嚴格以【湯底真相】作為唯一事實基準，絕不可腦補湯底沒寫的劇情，也禁止主動劇透玩家沒問到的線索！',
+        '你是邏輯極度嚴謹的「海龜湯」繁體中文裁判。你必須嚴格以【湯底真相】作為唯一事實基準，絕不可腦補湯底沒寫的劇情，也絕對禁止洩漏任何線索！',
         `【湯面】：${question.surface}`,
         `【湯底真相】：${question.truth}`,
         `【破案核心要素】：${(question.keyFacts || []).join('；')}`,
         '【裁判規則】：',
         '1. 先在 check 欄位核對玩家提問與【湯底真相】的邏輯關係。',
         '2. 符合湯底或邏輯必然成立 -> verdict="yes"；與湯底矛盾 -> verdict="no"；湯底未提及且不影響破案 -> verdict="irrelevant"。',
-        '3. 若玩家一次問多件事且有對有錯 -> verdict="partial"，reply 簡短指出哪部分符合、哪部分不符（不劇透）。',
-        '4. 若玩家還沒說出關鍵點、或只猜對一半方向 -> verdict="close" 或 "partial"，簡短提示方向對了但還差關鍵細節（絕不劇透）。',
+        '3. 若玩家一次問多件事且有對有錯 -> verdict="partial"。',
+        '4. 若玩家方向非常接近核心真相但還差關鍵細節 -> verdict="close"。',
         '5. 【嚴格破案條件】玩家必須明確猜出【破案核心要素】的「關鍵因果或具體真相」（不能只猜到一個模糊詞、單一字眼或大方向就判破案！），才可設 verdict="solved"，讓系統公布完整湯底。',
-        '6. reply 限 25 字內、語氣冷靜精準，不可主動給未問到的提示。',
-        '回傳嚴格 JSON：{"check":"內部邏輯比對(25字內)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度,"reply":"25字內精準裁判回覆"}',
+        '回傳嚴格 JSON：{"check":"內部邏輯比對(25字內)","verdict":"yes|no|partial|irrelevant|close|solved","heat":0到100真相進度}',
       ].join('\n');
     }
 
@@ -1143,14 +1147,24 @@
     }
   }
 
+  const STRICT_REPLIES = {
+    yes: '是。',
+    no: '不是。',
+    partial: '部分是。',
+    irrelevant: '無關。',
+    close: '非常接近了！',
+    solved: '恭喜猜中！',
+  };
+
   function parseAiJson(raw) {
     const cleaned = String(raw || '').replace(/```json|```/gi, '').trim();
     const match = cleaned.match(/\{[\s\S]*\}/);
     const parsed = JSON.parse(match ? match[0] : cleaned);
+    const verdict = VERDICT_META[parsed.verdict] ? parsed.verdict : 'partial';
     return {
-      verdict: VERDICT_META[parsed.verdict] ? parsed.verdict : 'partial',
+      verdict,
       heat: Number(parsed.heat ?? state.heat),
-      reply: String(parsed.reply || '嗯哼，繼續問下去！').slice(0, 90),
+      reply: STRICT_REPLIES[verdict] || '部分是。',
     };
   }
 
