@@ -962,7 +962,7 @@
     if (state.settings.gameType === 'twentyq') {
       pushAiMessage('partial', `Ticket #${state.roundIndex + 1} 已建檔，目標保密中。請開始提問或直接提交結論。`);
     } else {
-      pushAiMessage('partial', `RCA 工單《${q.title}》已建立，請檢閱左側摘要並提出是非問題。`);
+      pushAiMessage('partial', `RCA 工單 #${state.roundIndex + 1} 已建立，請檢閱左側摘要並提出是非問題。`);
     }
 
     broadcastState();
@@ -1583,8 +1583,7 @@
     els.qCategory.textContent = isTurtle ? (q.isAiGenerated ? '✨ AI 原創' : '異常案件') : '機密目標';
 
     if (isTurtle) {
-      els.qTitle.textContent = q.isAiGenerated ? `[AI原創] ${q.title}` : `[工單] ${q.title}`;
-      els.qTitle.classList.remove('hidden');
+      els.qTitle.classList.add('hidden');
       els.qPrompt.textContent = q.surface;
       els.heatLabel.textContent = '根因釐清進度';
     } else {
