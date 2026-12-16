@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261215f" />
+  <link rel="stylesheet" href="styles.css?v=20261216a" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
@@ -141,11 +141,6 @@
       </div>
 
       <div class="topbar-actions">
-        <span class="sheets-header-util-icons" aria-hidden="true">
-          <svg viewBox="1382 0 18 18" width="19" height="19"><g fill="#444746"><path d="M1390.5 5v4l2.83 2.83 1.06-1.06-2.39-2.39V5z"/><path d="M1391.25 2c-3.82 0-7.07 3.11-6.99 7.14l-1.2-1.2L1382 9l3 3 3-3-1.06-1.06-1.18 1.18a5.49 5.49 0 0 1 5.49-5.62c3.03 0 5.5 2.47 5.5 5.5s-2.47 5.5-5.5 5.5c-1.8 0-3.4-.88-4.41-2.22l-1.07 1.07a7 7 0 0 0 5.48 2.65c3.87 0 7-3.13 7-7s-3.13-7-7-7"/></g></svg>
-          <svg viewBox="700 0 18 18" width="19" height="19"><g fill="#444746"><path d="M701 2.5v10c0 .83.67 1.5 1.5 1.5H714l3 3V2.5c0-.83-.67-1.5-1.5-1.5h-13c-.83 0-1.5.67-1.5 1.5m1.5 0h13v10h-13z"/><path d="M704 4h10v1.5h-10zm0 5.5h10V11h-10zm0-2.75h10v1.5h-10z"/></g></svg>
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3v-4z"/></svg>
-        </span>
         <div id="ai-usage-pill" class="conn-pill status-idle hidden" title="本場已呼叫 API 次數">
           <span id="ai-usage-text">API 呼叫：0 次</span>
         </div>
@@ -155,7 +150,44 @@
           <span id="conn-text">離線</span>
         </div>
         <button id="mute-btn" class="icon-btn" type="button" title="預設靜音，點擊切換音效" aria-label="切換音效">靜音</button>
-        <button id="boss-btn" class="btn btn-sheets-share btn-sm" type="button" title="按 Esc 可快速切換報表畫面">報表檢視 (Esc)</button>
+
+        <span class="sheets-header-util-icons" aria-hidden="true">
+          <span class="sheets-activity-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="#444746"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-1.1.45-2.1 1.17-2.83C14.18 14.43 12.97 14 12 14zm8.5-1.5a2.5 2.5 0 0 0-2.5 2.5h1.5a1 1 0 0 1 2 0 1 1 0 0 1-1 1h-2v1.5h2a2.5 2.5 0 0 0 0-5z"/></svg>
+          </span>
+          <svg viewBox="1382 0 18 18" width="20" height="20"><g fill="#444746"><path d="M1390.5 5v4l2.83 2.83 1.06-1.06-2.39-2.39V5z"/><path d="M1391.25 2c-3.82 0-7.07 3.11-6.99 7.14l-1.2-1.2L1382 9l3 3 3-3-1.06-1.06-1.18 1.18a5.49 5.49 0 0 1 5.49-5.62c3.03 0 5.5 2.47 5.5 5.5s-2.47 5.5-5.5 5.5c-1.8 0-3.4-.88-4.41-2.22l-1.07 1.07a7 7 0 0 0 5.48 2.65c3.87 0 7-3.13 7-7s-3.13-7-7-7"/></g></svg>
+          <svg viewBox="700 0 18 18" width="20" height="20"><g fill="#444746"><path d="M701 2.5v10c0 .83.67 1.5 1.5 1.5H714l3 3V2.5c0-.83-.67-1.5-1.5-1.5h-13c-.83 0-1.5.67-1.5 1.5m1.5 0h13v10h-13z"/><path d="M704 4h10v1.5h-10zm0 5.5h10V11h-10zm0-2.75h10v1.5h-10z"/></g></svg>
+          <span class="sheets-meet-btn">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#444746" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3v-4z"/></svg>
+            <span class="tb-caret">▾</span>
+          </span>
+        </span>
+
+        <button id="boss-btn" class="sheets-share-split" type="button" title="按 Esc 可快速切換報表畫面（老闆鍵）">
+          <span class="share-main">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="#001d35"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            <span>共用</span>
+          </span>
+          <span class="share-caret">▾</span>
+        </button>
+
+        <span class="sheets-gemini-icon" aria-hidden="true" title="Ask Gemini">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <defs>
+              <linearGradient id="gemini-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4285f4"/>
+                <stop offset="35%" stop-color="#ea4335"/>
+                <stop offset="68%" stop-color="#fbbc04"/>
+                <stop offset="100%" stop-color="#34a853"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#gemini-grad)" d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z"/>
+          </svg>
+        </span>
+
+        <span class="sheets-upgrade-btn" aria-hidden="true">升級</span>
+
+        <div id="sheets-user-avatar" class="sheets-user-avatar" title="目前成員">V</div>
       </div>
     </header>
 
@@ -218,12 +250,14 @@
         <span class="tb-item"><svg viewBox="128 0 18 18" width="16" height="16"><g fill="#444746"><path d="M143.5 1h-13c-.83 0-1.5.67-1.5 1.5V17l3-3h11.5c.83 0 1.5-.67 1.5-1.5v-10c0-.83-.67-1.5-1.5-1.5m0 11.5h-13v-10h13z"/><path d="M136.25 11h1.5V8.25h2.75v-1.5h-2.75V4h-1.5v2.75h-2.75v1.5h2.75z"/></g></svg></span>
         <span class="tb-item"><svg viewBox="568 0 18 18" width="16" height="16"><g fill="#444746"><path d="M582.5 2h-11c-.83 0-1.5.67-1.5 1.5v11c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-11c0-.83-.67-1.5-1.5-1.5m0 12.5h-11v-11h11z"/><path d="M573 7h1.5v6H573zm6.5 3h1.5v3h-1.5zm-3.25-5h1.5v8h-1.5z"/></g></svg></span>
         <span class="tb-item"><svg viewBox="1096 0 18 18" width="16" height="16"><path fill="#444746" d="M1110.5 3h-11c-.42 0-.65.49-.39.82l4.89 5.96v4.72c0 .28.22.5.5.5h1c.28 0 .5-.22.5-.5V9.78l4.89-5.96c.26-.33.03-.82-.39-.82m-5.5 5.63-3.39-4.13h6.77z"/></svg></span>
+        <span class="tb-item"><svg viewBox="1140 0 18 18" width="16" height="16"><g fill="#444746"><path d="M1154 1h-11.5c-.83 0-1.5.67-1.5 1.5V14h1.5V2.5h11.5z"/><path d="M1155.5 4h-10c-.83 0-1.5.67-1.5 1.5v10c0 .83.67 1.5 1.5 1.5h10c.83 0 1.5-.67 1.5-1.5v-10c0-.83-.67-1.5-1.5-1.5m0 1.5v3h-10v-3zm-6 6.5v-2h2v2zm2 1.5v2h-2v-2zM1148 12h-2.5v-2h2.5zm5-2h2.5v2h-2.5zm-7.5 3.5h2.5v2h-2.5zm7.5 2v-2h2.5v2z"/></g></svg><span class="tb-caret">▾</span></span>
         <span class="tb-item"><svg viewBox="2328 0 18 18" width="16" height="16"><path fill="#444746" d="M2341 5V3h-8v2l4.5 4-4.5 4v2h8v-2h-5.17l4-4-4-4z"/></svg></span>
       </div>
       <span class="tb-sep"></span>
       <div class="tb-group">
         <span class="tb-item tb-txt">注 <span class="tb-caret">▾</span></span>
       </div>
+      <span class="tb-right-chevron">⌃</span>
     </div>
 
     <!-- GOOGLE SHEETS FORMULA BAR -->
@@ -588,6 +622,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script src="questions.js?v=20261215c"></script>
-  <script src="app.js?v=20261215f"></script>
+  <script src="app.js?v=20261216a"></script>
 </body>
 </html>

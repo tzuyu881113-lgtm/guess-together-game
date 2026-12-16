@@ -172,9 +172,113 @@ body {
 .sheets-header-util-icons {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   color: var(--text-secondary);
-  margin-right: 6px;
+  margin-left: 4px;
+  margin-right: 4px;
+}
+
+.sheets-activity-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e1ebfa;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheets-meet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sheets-share-split {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #c2e7ff;
+  color: #001d35;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sheets-share-split:hover {
+  background: #b2defc;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.sheets-share-split .share-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px 0 16px;
+  height: 100%;
+}
+
+.sheets-share-split .share-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px 0 9px;
+  height: 100%;
+  border-left: 1px solid rgba(255, 255, 255, 0.85);
+  font-size: 0.72rem;
+}
+
+.sheets-gemini-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.sheets-upgrade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #e8f0fe;
+  color: #0b57d0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  user-select: none;
+}
+
+.sheets-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #bf360c;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+.tb-right-chevron {
+  margin-left: auto;
+  color: #5f6368;
+  font-size: 0.85rem;
+  padding: 0 4px;
+  user-select: none;
 }
 
 /* Formatting Toolbar */

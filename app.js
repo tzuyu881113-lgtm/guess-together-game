@@ -43,6 +43,7 @@
     connPill: $('conn-pill'),
     connText: $('conn-text'),
     muteBtn: $('mute-btn'),
+    sheetsUserAvatar: $('sheets-user-avatar'),
     avatarPicker: $('avatar-picker'),
     nicknameInput: $('nickname-input'),
     createRoomBtn: $('create-room-btn'),
@@ -214,10 +215,22 @@
     });
   }
 
+  function updateSheetsAvatar(nameStr) {
+    if (!els.sheetsUserAvatar) return;
+    const raw = (nameStr !== undefined ? nameStr : els.nicknameInput.value || '').trim();
+    const firstChar = raw ? Array.from(raw)[0].toUpperCase() : 'V';
+    els.sheetsUserAvatar.textContent = firstChar;
+    els.sheetsUserAvatar.title = raw ? `目前成員：${raw}` : '目前成員';
+  }
+
   function restoreProfile() {
     const savedName = localStorage.getItem('gt_name');
     const savedAvatar = localStorage.getItem('gt_avatar');
     if (savedName) els.nicknameInput.value = savedName;
+    updateSheetsAvatar(savedName || '');
+    els.nicknameInput.addEventListener('input', () => {
+      updateSheetsAvatar(els.nicknameInput.value);
+    });
     if (savedAvatar && AVATARS.includes(savedAvatar)) {
       myAvatar = savedAvatar;
       document.querySelectorAll('.avatar-opt').forEach((b) => {
@@ -1303,8 +1316,8 @@
     });
 
     els.waitingHint.textContent = state.players.length < 2
-      ? '等待朋友輸入代碼加入中…（房主也可先按「開始執行」單人測試！）'
-      : '兩位玩家都已連線！房主可以隨時開始執行 🎉';
+      ? '等待朋友輸入代碼加入中…（房主也可先按「開始遊戲」單人測試！）'
+      : '兩位玩家都已連線！房主可以隨時開始遊戲 🎉';
 
     els.startGameBtn.classList.toggle('hidden', !isHost);
     els.settingsLockNote.textContent = isHost ? '' : '（僅房主可調整）';
@@ -1375,7 +1388,7 @@
       els.heatLabel.textContent = '根因釐清進度';
     } else {
       els.qTitle.classList.add('hidden');
-      els.qPrompt.textContent = '目標規格已建檔（主題與字數保密中）。\n請於右側檢核紀錄自由提問以縮小範圍，或直接提交結論。';
+      els.qPrompt.textContent = '目標規格已建檔（主題與字數保密中）。\n請於右側討論串自由提問以縮小範圍，或直接提交結論。';
       els.heatLabel.textContent = '條件收斂進度';
     }
 
