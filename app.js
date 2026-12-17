@@ -144,10 +144,32 @@
     savedModel = 'gemini-3.5-flash-lite';
     localStorage.setItem('gt_ai_model', savedModel);
   }
+  let aiKeysByProvider = {};
+  try {
+    aiKeysByProvider = JSON.parse(localStorage.getItem('gt_ai_keys') || '{}') || {};
+  } catch (_) {
+    aiKeysByProvider = {};
+  }
+  const initialProvider = localStorage.getItem('gt_ai_provider') || 'gemini';
+  const legacyKey = localStorage.getItem('gt_ai_key') || '';
+  if (legacyKey && initialProvider !== 'offline' && !aiKeysByProvider[initialProvider]) {
+    aiKeysByProvider[initialProvider] = legacyKey;
+    localStorage.setItem('gt_ai_keys', JSON.stringify(aiKeysByProvider));
+  }
+  function getSavedKeyFor(provider) {
+    return (provider && provider !== 'offline' && aiKeysByProvider[provider]) ? aiKeysByProvider[provider] : '';
+  }
+  function saveKeyFor(provider, key) {
+    if (!provider || provider === 'offline') return;
+    aiKeysByProvider[provider] = key;
+    localStorage.setItem('gt_ai_keys', JSON.stringify(aiKeysByProvider));
+    localStorage.setItem('gt_ai_key', key);
+  }
+
   let aiConfig = {
-    provider: localStorage.getItem('gt_ai_provider') || 'gemini',
+    provider: initialProvider,
     model: savedModel,
-    apiKey: localStorage.getItem('gt_ai_key') || '',
+    apiKey: getSavedKeyFor(initialProvider),
   };
 
   // Batch queue for frugal AI calls (Host only)
@@ -419,12 +441,92 @@
 
   function bindEvents() {
     const bossOverlay = $('boss-overlay');
-    const toggleBoss = () => bossOverlay && bossOverlay.classList.toggle('hidden');
+    const sheetsWorkspace = document.querySelector('.sheets-workspace');
+    if (bossOverlay && sheetsWorkspace) {
+      sheetsWorkspace.appendChild(bossOverlay);
+    }
+    // Fix row numbers (Row 1 = header, Row 2..146 = data) & enable Excel-like cell selection/editing (non-persistent)
+    const bossTable = bossOverlay ? bossOverlay.querySelector('.boss-table') : null;
+    if (bossTable) {
+      bossTable.querySelectorAll('tbody tr').forEach((tr, idx) => {
+        const rn = tr.querySelector('.row-num');
+        if (rn) rn.textContent = String(idx + 2);
+      });
+      const colLetters = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+      let selectedBossCell = null;
+      const selectBossCell = (cell) => {
+        if (!cell || cell.classList.contains('row-num')) return;
+        if (selectedBossCell && selectedBossCell !== cell) {
+          selectedBossCell.classList.remove('boss-cell-selected');
+          selectedBossCell.removeAttribute('contenteditable');
+        }
+        selectedBossCell = cell;
+        cell.classList.add('boss-cell-selected');
+        const tr = cell.parentElement;
+        const rowNumEl = tr ? tr.querySelector('.row-num') : null;
+        const rowNum = rowNumEl ? rowNumEl.textContent : '1';
+        const colIdx = cell.cellIndex;
+        const fCell = $('formula-cell-ref');
+        const fContent = $('formula-content');
+        if (fCell) fCell.textContent = `${colLetters[colIdx] || 'A'}${rowNum}`;
+        if (fContent) fContent.textContent = cell.textContent;
+      };
+      const firstHeaderCell = bossTable.querySelector('thead tr.boss-header-row th:nth-child(2)');
+      if (firstHeaderCell) selectBossCell(firstHeaderCell);
+
+      bossTable.addEventListener('click', (e) => {
+        const cell = e.target.closest('td, thead tr.boss-header-row th');
+        if (!cell || cell.classList.contains('row-num')) return;
+        selectBossCell(cell);
+      });
+      bossTable.addEventListener('dblclick', (e) => {
+        const cell = e.target.closest('td, thead tr.boss-header-row th');
+        if (!cell || cell.classList.contains('row-num')) return;
+        selectBossCell(cell);
+        cell.setAttribute('contenteditable', 'true');
+        cell.focus();
+      });
+      bossTable.addEventListener('input', (e) => {
+        const cell = e.target.closest('td, thead tr.boss-header-row th');
+        if (cell && cell === selectedBossCell) {
+          const fContent = $('formula-content');
+          if (fContent) fContent.textContent = cell.textContent;
+        }
+      });
+      bossTable.addEventListener('keydown', (e) => {
+        if (!selectedBossCell) return;
+        if (e.key === 'Enter' && selectedBossCell.isContentEditable) {
+          e.preventDefault();
+          selectedBossCell.removeAttribute('contenteditable');
+          selectedBossCell.blur();
+          const tr = selectedBossCell.parentElement;
+          const nextTr = tr && tr.nextElementSibling;
+          if (nextTr && nextTr.children[selectedBossCell.cellIndex]) {
+            selectBossCell(nextTr.children[selectedBossCell.cellIndex]);
+          }
+        }
+      });
+    }
+    const tabMain = $('tab-main-sheet');
+    const tabKpi = $('tab-kpi-sheet');
+    const setBossVisible = (show) => {
+      if (!bossOverlay) return;
+      bossOverlay.classList.toggle('hidden', !show);
+      if (tabMain) tabMain.classList.toggle('active', !show);
+      if (tabKpi) tabKpi.classList.toggle('active', show);
+      const fCell = $('formula-cell-ref');
+      const fContent = $('formula-content');
+      if (show) {
+        if (fCell) fCell.textContent = 'A1';
+        if (fContent) fContent.textContent = '料号';
+      }
+    };
+    const toggleBoss = () => bossOverlay && setBossVisible(bossOverlay.classList.contains('hidden'));
     if ($('boss-btn')) $('boss-btn').addEventListener('click', toggleBoss);
-    if ($('boss-close-btn')) $('boss-close-btn').addEventListener('click', toggleBoss);
+    if ($('boss-close-btn')) $('boss-close-btn').addEventListener('click', () => setBossVisible(false));
     if ($('menu-boss-btn')) $('menu-boss-btn').addEventListener('click', toggleBoss);
-    if ($('tab-kpi-sheet')) $('tab-kpi-sheet').addEventListener('click', () => bossOverlay && bossOverlay.classList.remove('hidden'));
-    if ($('tab-main-sheet')) $('tab-main-sheet').addEventListener('click', () => bossOverlay && bossOverlay.classList.add('hidden'));
+    if (tabKpi) tabKpi.addEventListener('click', () => setBossVisible(true));
+    if (tabMain) tabMain.addEventListener('click', () => setBossVisible(false));
     if ($('menu-api-btn')) {
       $('menu-api-btn').addEventListener('click', () => {
         if (isHost && state.phase !== 'lobby' && state.phase !== 'waiting') openAiModal();
@@ -432,7 +534,15 @@
       });
     }
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') toggleBoss();
+      if (e.key === 'Escape') {
+        const active = document.activeElement;
+        if (active && active.isContentEditable && active.closest && active.closest('.boss-table')) {
+          active.removeAttribute('contenteditable');
+          active.blur();
+          return;
+        }
+        toggleBoss();
+      }
     });
 
     els.muteBtn.addEventListener('click', () => {
@@ -512,6 +622,8 @@
     // AI Config (Host local only)
     els.aiProviderSelect.addEventListener('change', () => {
       aiConfig.provider = els.aiProviderSelect.value;
+      aiConfig.apiKey = getSavedKeyFor(aiConfig.provider);
+      els.aiKeyInput.value = aiConfig.apiKey;
       localStorage.setItem('gt_ai_provider', aiConfig.provider);
       updateModelOptions();
       localStorage.setItem('gt_ai_model', aiConfig.model);
@@ -530,7 +642,7 @@
 
     els.aiKeyInput.addEventListener('input', () => {
       aiConfig.apiKey = els.aiKeyInput.value.trim();
-      localStorage.setItem('gt_ai_key', aiConfig.apiKey);
+      saveKeyFor(aiConfig.provider, aiConfig.apiKey);
       updateAiHostLabel();
       broadcastState();
     });
@@ -552,6 +664,8 @@
     if (els.modalAiProvider) {
       els.modalAiProvider.addEventListener('change', () => {
         aiConfig.provider = els.modalAiProvider.value;
+        aiConfig.apiKey = getSavedKeyFor(aiConfig.provider);
+        els.modalAiKey.value = aiConfig.apiKey;
         localStorage.setItem('gt_ai_provider', aiConfig.provider);
         updateModelOptionsFor(aiConfig.provider, els.modalAiModel, els.modalAiModelWrap, els.modalAiKeyWrap);
         localStorage.setItem('gt_ai_model', aiConfig.model);
@@ -572,7 +686,7 @@
     if (els.modalAiKey) {
       els.modalAiKey.addEventListener('input', () => {
         aiConfig.apiKey = els.modalAiKey.value.trim();
-        localStorage.setItem('gt_ai_key', aiConfig.apiKey);
+        saveKeyFor(aiConfig.provider, aiConfig.apiKey);
         restoreAiConfigUI();
         broadcastState();
         render();
@@ -590,7 +704,7 @@
         }
         localStorage.setItem('gt_ai_provider', aiConfig.provider);
         localStorage.setItem('gt_ai_model', aiConfig.model);
-        localStorage.setItem('gt_ai_key', aiConfig.apiKey);
+        saveKeyFor(aiConfig.provider, aiConfig.apiKey);
         restoreAiConfigUI();
         broadcastState();
         render();
@@ -936,6 +1050,10 @@
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${aiConfig.apiKey}`,
         };
+        if (aiConfig.provider === 'openrouter') {
+          headers['HTTP-Referer'] = window.location.origin;
+          headers['X-Title'] = 'Sheets Coop';
+        }
         const makeBody = (useJsonFmt) => JSON.stringify({
           model: aiConfig.model,
           temperature: 0.9,
@@ -1263,12 +1381,16 @@
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       return parseAiJson(text);
     } else {
-      // OpenAI-compatible (Groq / ChatAnywhere)
+      // OpenAI-compatible (Groq / Cerebras / OpenRouter)
       const endpoint = OPENAI_COMPAT_ENDPOINTS[aiConfig.provider] || OPENAI_COMPAT_ENDPOINTS.groq;
       const headers = {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${aiConfig.apiKey}`,
       };
+      if (aiConfig.provider === 'openrouter') {
+        headers['HTTP-Referer'] = window.location.origin;
+        headers['X-Title'] = 'Sheets Coop';
+      }
       const makeBody = (useJsonFmt) => JSON.stringify({
         model: aiConfig.model,
         temperature: state.settings.gameType === 'turtle' ? 0.2 : 0.4,

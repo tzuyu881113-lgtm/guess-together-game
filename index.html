@@ -3,65 +3,191 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Q4_營運異常追蹤與規格對照表 - Google 試算表</title>
-  <link rel="shortcut icon" href="https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico" />
+  <title>物料追蹤進度 - Google 試算表</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='40%25' x2='100%25' y2='60%25'%3E%3Cstop offset='0%25' stop-color='%2300a846'/%3E%3Cstop offset='52%25' stop-color='%2325b868'/%3E%3Cstop offset='100%25' stop-color='%2363b8f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='5' y='6' width='29' height='24' rx='5.5' fill='%23168a3e'/%3E%3Crect x='2' y='5' width='29' height='26' rx='6' fill='url(%23g)'/%3E%3Cpath stroke='%23fff' stroke-width='2.8' stroke-linecap='round' d='M6.5 13h14M10.5 9.5v13.5'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261216a" />
+  <link rel="stylesheet" href="styles.css?v=20261217b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
   <canvas id="confetti-canvas" class="hidden" aria-hidden="true"></canvas>
 
-  <!-- BOSS KEY OVERLAY (Press Esc or click "營運KPI總覽" tab) -->
-  <div id="boss-overlay" class="boss-overlay hidden" role="dialog" aria-label="Q4 營運KPI總覽">
-    <div class="sheets-topbar">
-      <div class="sheets-header-left">
-        <div class="sheets-icon" aria-hidden="true">
-          <img src="https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico" alt="" width="28" height="28" style="display:block;border-radius:4px;" />
-        </div>
-        <div class="sheets-title-block">
-          <div class="sheets-doc-row">
-            <span class="sheets-doc-title">Q4_營運KPI與專案進度總表</span>
-            <span class="sheets-cloud-note">已自動儲存至雲端硬碟</span>
-          </div>
-          <div class="sheets-menubar">
-            <span>檔案</span><span>編輯</span><span>檢視</span><span>插入</span><span>格式</span><span>資料</span><span>工具</span><span>擴充功能</span><span>說明</span>
-          </div>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <button id="boss-close-btn" class="btn btn-sheets-share btn-sm" type="button">返回追蹤表 (Esc)</button>
-      </div>
-    </div>
+  <!-- BOSS KEY SHEET VIEW (moved inside .sheets-workspace on init) -->
+  <div id="boss-overlay" class="boss-overlay hidden" role="region" aria-label="物料認可進度">
     <div class="boss-body">
-      <div class="boss-kpis">
-        <div class="boss-kpi-card"><span class="muted small">本季交付進度 (B2)</span><div class="boss-kpi-val">84.2%</div></div>
-        <div class="boss-kpi-card"><span class="muted small">進行中工單 (C2)</span><div class="boss-kpi-val">14 件</div></div>
-        <div class="boss-kpi-card"><span class="muted small">平均回應 SLA (D2)</span><div class="boss-kpi-val">1.8 hr</div></div>
-        <div class="boss-kpi-card"><span class="muted small">系統可用性 (E2)</span><div class="boss-kpi-val">99.96%</div></div>
-      </div>
       <table class="boss-table">
         <thead>
-          <tr>
-            <th>#</th>
-            <th>A・工單編號</th>
-            <th>B・專案項目</th>
-            <th>C・負責單位</th>
-            <th>D・優先級</th>
-            <th>E・目前狀態</th>
-            <th>F・預計完成</th>
+          <tr class="boss-col-letters">
+            <th class="row-num"></th>
+            <th>A</th>
+            <th>B</th>
+            <th>C</th>
+            <th>D</th>
+            <th>E</th>
+            <th>F</th>
+            <th>G</th>
+            <th>H</th>
+          </tr>
+          <tr class="boss-header-row">
+            <th class="row-num">1</th>
+            <th>料号</th>
+            <th>状态</th>
+            <th>供应商</th>
+            <th>责任人</th>
+            <th>目前進度</th>
+            <th>预计完成时间</th>
+            <th>认可备注</th>
+            <th>备注</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td class="row-num">1</td><td>OPS-4012</td><td>Q4 客戶端連線穩定性優化與壓測報告</td><td>平台架構組</td><td>P1</td><td><span class="tag tag-blue">進行中</span></td><td>12/15</td></tr>
-          <tr><td class="row-num">2</td><td>OPS-4018</td><td>跨區域資料同步延遲排查與快取調整</td><td>後端工程組</td><td>P1</td><td><span class="tag tag-amber">審核中</span></td><td>12/18</td></tr>
-          <tr><td class="row-num">3</td><td>PRD-2091</td><td>年度使用者訪談彙整與需求優先序排程</td><td>產品規劃組</td><td>P2</td><td><span class="tag tag-green">已完成</span></td><td>12/10</td></tr>
-          <tr><td class="row-num">4</td><td>SEC-1104</td><td>API 金鑰權限稽核與本地端儲存安全檢查</td><td>資安合規組</td><td>P1</td><td><span class="tag tag-blue">進行中</span></td><td>12/20</td></tr>
-          <tr><td class="row-num">5</td><td>DOC-3055</td><td>新版協作手冊與內部知識庫索引整理</td><td>專案管理辦公室</td><td>P3</td><td><span class="tag tag-gray">排程中</span></td><td>12/24</td></tr>
-          <tr><td class="row-num">6</td><td>FIN-0982</td><td>Q4 雲端基礎設施成本分攤與預算覆核</td><td>財務營運組</td><td>P2</td><td><span class="tag tag-green">已完成</span></td><td>12/12</td></tr>
-          <tr><td class="row-num">7</td><td>QA-3310</td><td>核心交易模組自動化回歸測試覆蓋率盤點</td><td>品質保證組</td><td>P2</td><td><span class="tag tag-blue">進行中</span></td><td>12/22</td></tr>
+          <tr><td class="row-num">1</td><td>00030000002W</td><td>TR</td><td>B0031</td><td>EE Evan</td><td>认可中</td><td>Jessica：被CE退回，需要补充资料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">2</td><td>000652000002</td><td>TR</td><td>X0001</td><td>EE Evan</td><td>认可中</td><td>Jessie：被CE退回，需要补充资料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">3</td><td>000652000003</td><td>TR</td><td>X0001</td><td>EE Evan</td><td>认可中</td><td>Jessie：被CE退回，需要补充资料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">4</td><td>00100000003G</td><td>TR</td><td>B0031</td><td>EE Evan</td><td>认可中</td><td>Jessica：被CE退回，需要补充资料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">5</td><td>001052000002</td><td>TR</td><td>B0031</td><td>EE Evan</td><td>认可中</td><td>Jessica：被CE退回，需要补充资料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">6</td><td>00120000009B</td><td>TR</td><td>B0606</td><td>EE Evan</td><td>认可中</td><td>Jessica：被CE退回，需要补充资料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">7</td><td>00120000009C</td><td>TR</td><td>B0032</td><td>EE Evan</td><td>Waiting Green</td><td>(GP-誠芬)</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">8</td><td>02A0000000SZ</td><td>TR</td><td>B0108</td><td>EE Evan</td><td>认可中</td><td>Erica：供应商更换，资料齐全后，重新认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">9</td><td>02A100000102</td><td>TR</td><td>B1108</td><td>EE Evan</td><td>认可中</td><td>Erica：系列认可，认可书不能抛转，资料齐全后，重新认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">10</td><td>04C0000000FE</td><td>TR</td><td>B0764</td><td>EE Evan</td><td>认可中</td><td>Caroline：12/14已提供資料給OP</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">11</td><td>07K00000009E</td><td>TR</td><td>B0047</td><td>EE Evan</td><td>认可中</td><td>Bella/Jane：已提供MMAP</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">12</td><td>07K00000009L</td><td>TR</td><td>B0047</td><td>EE Evan</td><td>认可中</td><td>Bella/Jane：已提供MMAP</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">13</td><td>07K00000009M</td><td>TR</td><td>B0047</td><td>EE Evan</td><td>认可中</td><td>Bella/Jane：已提供MMAP</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">14</td><td>0BA052000002</td><td>TR</td><td>B1066</td><td>EE Evan</td><td>Waiting Green</td><td>(GP-誠芬)</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">15</td><td>21A3000000YV</td><td>TR</td><td>B0752</td><td>EE Evan</td><td>认可中</td><td>Meg：</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">16</td><td>21A3000000YW</td><td>TR</td><td>B0752</td><td>EE Evan</td><td>认可中</td><td>Meg：</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">17</td><td>21A3000000YX</td><td>TR</td><td>B0752</td><td>EE Evan</td><td>认可中</td><td>Meg：被CE退回，需要补充资料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">18</td><td>21A3000000YY</td><td>TR</td><td>B0440</td><td>EE Evan</td><td>认可中</td><td>Meg：12/16待廠商郵件提供資料</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">19</td><td>26TX50502B0K</td><td>TR</td><td>B0704</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">20</td><td>26TX50502B0M</td><td>TR</td><td>B0459</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">21</td><td>26TX50502B0N</td><td>TR</td><td>B0459</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">22</td><td>26TX50502B0P</td><td>TR</td><td>B0459</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">23</td><td>26TX50502B0Q</td><td>TR</td><td>B0459</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">24</td><td>26TX50502B0R</td><td>TR</td><td>B0459</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">25</td><td>26TX50502B0S</td><td>TR</td><td>B0459</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">26</td><td>26TX50502B0T</td><td>TR</td><td>B0704</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">27</td><td>26TX50502B0U</td><td>TR</td><td>B0704</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">28</td><td>26TX50504B04</td><td>TR</td><td>B0118</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">29</td><td>26TX50506B03</td><td>TR</td><td>B0118</td><td>EE Evan</td><td>TR</td><td>Julia：资料齐全后，发起认可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">30</td><td>27B052000008</td><td>TR</td><td>B0256</td><td>AE Mark</td><td>Waiting Green</td><td>(GP-思敏)</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">31</td><td>30ND000002SW</td><td>TR</td><td>A0012</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">32</td><td>30ND000002SX</td><td>TR</td><td>A0012</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">33</td><td>31TX50500A01</td><td>TR</td><td>A0186</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">34</td><td>31TX50500B03</td><td>TR</td><td>A0186</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">35</td><td>27A0000000BA</td><td>TR</td><td>B0458</td><td>AE Mark</td><td>後續客戶變更材質，與PM/AM確認維持TR</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">36</td><td>31TX50500B05</td><td>TR</td><td>A0186</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">37</td><td>31TX50500B06</td><td>TR</td><td>A0186</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">38</td><td>31TX50500B0A</td><td>TR</td><td>A0186</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">39</td><td>31TX50500B0D</td><td>TR</td><td>A0122</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">40</td><td>31TX50500B0E</td><td>TR</td><td>C0150</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">41</td><td>31TX50500B0H</td><td>TR</td><td>A0150</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">42</td><td>31TX50500B0J</td><td>TR</td><td>A0150</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">43</td><td>31TX50500B0K</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">44</td><td>3502000000S1</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">45</td><td>3502000000S2</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">46</td><td>3502000000S4</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">47</td><td>3502000000S5</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">48</td><td>3502000000S6</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">49</td><td>3502000000TL</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">50</td><td>3502000000TM</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">51</td><td>3502000000TV</td><td>TR</td><td>A0223</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">52</td><td>40TX50500101</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">53</td><td>40TX50500102</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">54</td><td>40TX50500202</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">55</td><td>40TX50500203</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">56</td><td>40TX50500301</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">57</td><td>40TX50500302</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">58</td><td>40TX50500401</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">59</td><td>40TX50500402</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">60</td><td>40TX50500503</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">61</td><td>40TX50500504</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">62</td><td>40TX50500601</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">63</td><td>40TX50500801</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">64</td><td>40TX50500802</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">65</td><td>40TX50500901</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">66</td><td>40TX50501001</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">67</td><td>40TX50501101</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">68</td><td>40TX50501102</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">69</td><td>40TX50501204</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">70</td><td>40TX50501205</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">71</td><td>40TX50501301</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">72</td><td>40TX50501401</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">73</td><td>40TX50501402</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">74</td><td>40TX50501501</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">75</td><td>40TX50501502</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">76</td><td>40TX50501601</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">77</td><td>40TX50501602</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">78</td><td>40TX50501701</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">79</td><td>40TX50501801</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">80</td><td>40TX50501901</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">81</td><td>40TX50501902</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">82</td><td>40TX50502001</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">83</td><td>40TX50502101</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">84</td><td>40TX50502201</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">85</td><td>40TX50502301</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">86</td><td>40TX50502401</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">87</td><td>40TX50502501</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">88</td><td>40TX50502502</td><td>TR</td><td>C0237</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">89</td><td>41TX505A0105</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>Waiting ERP(SAP)</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">90</td><td>41TX505A0106</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>已刪除，不須認可</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">91</td><td>41TX505A0107</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>LU</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>Nasa规别独用料</td></tr>
+          <tr><td class="row-num">92</td><td>41TX505A0109</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>認可中</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">93</td><td>41TX505A010A</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>認可中</td><td>已上傳待工程認可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">94</td><td>41TX505A010C</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>LU</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">95</td><td>41TX505C0105</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>Waiting Green</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">96</td><td>41TX505C010G</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>待更新圖紙</td><td>待更新圖紙</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">97</td><td>41TX505C010H</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>待更新圖紙</td><td>待更新圖紙</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>Nasa规别独用料</td></tr>
+          <tr><td class="row-num">98</td><td>41TX505D0105</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>認可中</td><td>已上傳待工程認可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">99</td><td>41TX505D0106</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>認可中</td><td>已上傳待工程認可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>Nasa规别独用料</td></tr>
+          <tr><td class="row-num">100</td><td>41TX505F0103</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>TR</td><td>已上傳待工程認可</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">101</td><td>41TX505H0101</td><td>TR</td><td>E0115</td><td>PKG Huxley</td><td>Waiting Green</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">102</td><td>42TX50510101</td><td>TR</td><td>F0058</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待采购提交管理产生模具号进行模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">103</td><td>42TX50510201</td><td>TR</td><td>F0058</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待采购提交管理产生模具号进行模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">104</td><td>42TX50510302</td><td>TR</td><td>F0058</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待采购提交管理产生模具号进行模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">105</td><td>42TX50510501</td><td>TR</td><td>F0058</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待采购提交管理产生模具号进行模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">106</td><td>42TX50510701</td><td>TR</td><td>F0058</td><td>ME Ben/Jason/Xiuyu</td><td>认可中（待采购提交管理产生模具号进行模具认可）</td><td>12/16 待模具管理員回復</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">107</td><td>42TX50539901</td><td>TR</td><td>A0122</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 RD已上傳2D</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">108</td><td>46TX505A0101</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">109</td><td>46TX505A0202</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">110</td><td>46TX505B0301</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">111</td><td>46TX505B0302</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">112</td><td>46TX505B0303</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">113</td><td>46TX505B0304</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">114</td><td>46TX505B0305</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">115</td><td>46TX505B0307</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">116</td><td>46TX505B030A</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">117</td><td>46TX505B030C</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">118</td><td>46TX505C0901</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">119</td><td>46TX505EA101</td><td>TR</td><td>E0134</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">120</td><td>46TX505EA102</td><td>TR</td><td>E0134</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">121</td><td>46TX505EB003</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">122</td><td>46TX505EB004</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">123</td><td>46TX505EB006</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">124</td><td>46TX505EB007</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">125</td><td>46TX505EB009</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">126</td><td>46TX505EB00A</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">127</td><td>46TX505EB00B</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">128</td><td>46TX505EB00F</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">129</td><td>46TX505EB00G</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">130</td><td>46TX505EB00H</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/15 OP發出ECR</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">131</td><td>46TX505ED001Z</td><td>TR</td><td>E0134</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">132</td><td>46TX505ED002</td><td>TR</td><td>E0134</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">133</td><td>46TX505H0301</td><td>TR</td><td>E0019</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">134</td><td>46TX505H0302</td><td>TR</td><td>E0134</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">135</td><td>46TX505H0401Z</td><td>TR</td><td>E0134</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">136</td><td>46TX505H0402</td><td>TR</td><td>E0134</td><td>ME Ben/Jason/Xiuyu</td><td>认可中</td><td>12/16 OP預計送出認可書</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">137</td><td>48A0000000Z3</td><td>TR</td><td>G0197</td><td>PE 刘金兰</td><td>OK</td><td>12月16日</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">138</td><td>48D50000002D</td><td>TR</td><td>G0197</td><td>PE 刘金兰</td><td>OK</td><td>12月16日</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">139</td><td>53TX50586001Z</td><td>TR</td><td>B1104</td><td>充电座没有RD认领 Quiny</td><td>认可中（零件检讨书已完成，待送出认可）</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">140</td><td>59TX50500001</td><td>TR</td><td>B1104</td><td>充电座没有RD认领 Quiny</td><td>认可中（零件检讨书已送出）</td><td></td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">141</td><td>02A1000000AV</td><td>TR</td><td>B0611</td><td>EE Evan</td><td>OK</td><td>OK</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">142</td><td>09D40000001E</td><td>TR</td><td>B0828</td><td>RF Steve/Rick</td><td>OK</td><td>OK</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">143</td><td>09D40000001F</td><td>TR</td><td>B0828</td><td>RF Steve/Rick</td><td>OK</td><td>OK</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">144</td><td>20A700000001</td><td>TR</td><td>B0017A</td><td>EE Evan</td><td>OK</td><td>OK</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
+          <tr><td class="row-num">145</td><td>21A400000078</td><td>TR</td><td>D0199</td><td>Cable Gray</td><td>OK</td><td>OK</td><td>最迟需12/16前暂认可TA，12/19前认可OK</td><td>共用料</td></tr>
         </tbody>
       </table>
     </div>
@@ -139,15 +265,24 @@
     <header class="sheets-topbar">
       <div class="sheets-header-left">
         <div class="sheets-icon" aria-hidden="true">
-          <img src="https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico" alt="" width="28" height="28" style="display:block;border-radius:4px;" />
+          <svg viewBox="0 0 36 36" width="34" height="34" style="display:block;">
+            <path fill="#009954" d="M34.5 22.08c0 1.79 0 2.68-.27 3.4a4 4 0 0 1-2.25 2.24c-.71.28-1.6.28-3.4.28H18.44c-1.8 0-2.69 0-3.4-.28a4 4 0 0 1-2.24-2.25c-.28-.7-.28-1.6-.28-3.39v-8.16c0-1.79 0-2.68.28-3.4a4 4 0 0 1 2.24-2.24c.71-.28 1.6-.28 3.4-.28H28.6c1.79 0 2.68 0 3.39.28a4 4 0 0 1 2.25 2.25c.28.7.28 1.6.28 3.39z"/>
+            <g mask="url(#sheets-bj)"><rect width="30" height="24" x="31.5" y="30" fill="#0ebc5f" rx="4" transform="rotate(180 31.5 30)"/><g filter="url(#sheets-bk)"><rect width="27" height="20" fill="url(#sheets-bl)" rx="4" transform="matrix(-1 0 0 1 34.5 8)"/></g></g>
+            <path fill="#fff" d="M9 22.88c-.62 0-1.12-.5-1.12-1.13v-7.31H5.25a1.13 1.13 0 0 1 0-2.25h2.63V9.75a1.13 1.13 0 0 1 2.25 0v2.44H21a1.13 1.13 0 0 1 0 2.25H10.13v7.31c0 .62-.5 1.13-1.13 1.13"/>
+            <defs>
+              <linearGradient id="sheets-bl" x1="22.92" x2="3.89" y1="8.49" y2="8.49" gradientUnits="userSpaceOnUse"><stop stop-color="#0ebc5f"/><stop offset=".95" stop-color="#78c9ff"/></linearGradient>
+              <filter id="sheets-bk" width="31.5" height="24.5" x="5.26" y="5.75" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="1.13"/></filter>
+              <mask id="sheets-bj" width="31" height="24" x="1" y="6" maskUnits="userSpaceOnUse" style="mask-type:alpha"><rect width="30" height="24" x="31.5" y="30" fill="#0ebc5f" rx="4" transform="rotate(180 31.5 30)"/></mask>
+            </defs>
+          </svg>
         </div>
         <div class="sheets-title-block">
           <div class="sheets-doc-row">
-            <h1 class="sheets-doc-title">Q4_營運異常追蹤與規格對照表</h1>
+            <h1 class="sheets-doc-title">物料追蹤進度</h1>
             <span class="sheets-doc-icons" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3z"/></svg>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M12 11v5m-2.5-2.5h5"/></svg>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 18h11a4 4 0 00.8-7.9A5.5 5.5 0 007.5 8.5 3.5 3.5 0 006.5 18z"/><path d="M9.5 13l1.7 1.7 3.5-3.5"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="#444746"><path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></svg>
+              <svg viewBox="1206 0 18 18" width="18" height="18"><g fill="#444746"><path d="M1221.5 5h-6.5l-2-2h-4.5c-.83 0-1.5.67-1.5 1.5v9c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5m0 8.5h-13v-7h13z"/><path d="M1213.94 11.94 1215 13l3-3-3-3-1.06 1.06 1.19 1.19H1212v1.5h3.13z"/></g></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="#444746"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h.71C7.37 7.69 9.48 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3s-1.34 3-3 3zm-9-3.82l-2.09-2.09L6.5 13.5 10 17l6.01-6.01-1.41-1.41L10 14.18z"/></svg>
             </span>
           </div>
           <nav class="sheets-menubar" aria-label="試算表選單">
@@ -176,13 +311,10 @@
         <button id="mute-btn" class="icon-btn" type="button" title="預設靜音，點擊切換音效" aria-label="切換音效">靜音</button>
 
         <span class="sheets-header-util-icons" aria-hidden="true">
-          <span class="sheets-activity-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="#444746"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-1.1.45-2.1 1.17-2.83C14.18 14.43 12.97 14 12 14zm8.5-1.5a2.5 2.5 0 0 0-2.5 2.5h1.5a1 1 0 0 1 2 0 1 1 0 0 1-1 1h-2v1.5h2a2.5 2.5 0 0 0 0-5z"/></svg>
-          </span>
-          <svg viewBox="1382 0 18 18" width="20" height="20"><g fill="#444746"><path d="M1390.5 5v4l2.83 2.83 1.06-1.06-2.39-2.39V5z"/><path d="M1391.25 2c-3.82 0-7.07 3.11-6.99 7.14l-1.2-1.2L1382 9l3 3 3-3-1.06-1.06-1.18 1.18a5.49 5.49 0 0 1 5.49-5.62c3.03 0 5.5 2.47 5.5 5.5s-2.47 5.5-5.5 5.5c-1.8 0-3.4-.88-4.41-2.22l-1.07 1.07a7 7 0 0 0 5.48 2.65c3.87 0 7-3.13 7-7s-3.13-7-7-7"/></g></svg>
-          <svg viewBox="700 0 18 18" width="20" height="20"><g fill="#444746"><path d="M701 2.5v10c0 .83.67 1.5 1.5 1.5H714l3 3V2.5c0-.83-.67-1.5-1.5-1.5h-13c-.83 0-1.5.67-1.5 1.5m1.5 0h13v10h-13z"/><path d="M704 4h10v1.5h-10zm0 5.5h10V11h-10zm0-2.75h10v1.5h-10z"/></g></svg>
+          <svg viewBox="1382 0 18 18" width="22" height="22"><g fill="#444746"><path d="M1390.5 5v4l2.83 2.83 1.06-1.06-2.39-2.39V5z"/><path d="M1391.25 2c-3.82 0-7.07 3.11-6.99 7.14l-1.2-1.2L1382 9l3 3 3-3-1.06-1.06-1.18 1.18a5.49 5.49 0 0 1 5.49-5.62c3.03 0 5.5 2.47 5.5 5.5s-2.47 5.5-5.5 5.5c-1.8 0-3.4-.88-4.41-2.22l-1.07 1.07a7 7 0 0 0 5.48 2.65c3.87 0 7-3.13 7-7s-3.13-7-7-7"/></g></svg>
+          <svg viewBox="700 0 18 18" width="22" height="22"><g fill="#444746"><path d="M701 2.5v10c0 .83.67 1.5 1.5 1.5H714l3 3V2.5c0-.83-.67-1.5-1.5-1.5h-13c-.83 0-1.5.67-1.5 1.5m1.5 0h13v10h-13z"/><path d="M704 4h10v1.5h-10zm0 5.5h10V11h-10zm0-2.75h10v1.5h-10z"/></g></svg>
           <span class="sheets-meet-btn">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#444746" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3v-4z"/></svg>
+            <svg viewBox="9798 222 24 24" width="22" height="22"><path fill="#444746" d="M9802 240h10.977v-12H9805c-.832 0-1.543.293-2.125.875S9802 230.168 9802 231Zm2.5-1q.625 0 1.063-.437c.437-.437.437-.645.437-1.063s-.145-.77-.437-1.062-.645-.438-1.063-.438-.77.145-1.062.438-.438.644-.438 1.062.145.77.438 1.063.644.437 1.062.437m13.5-8.523-3.023 2.125v2.847l3.023 2.102ZM9812.977 242H9802q-.824 0-1.414-.586A1.94 1.94 0 0 1 9800 240v-9q.001-2.074 1.46-3.54 1.466-1.459 3.54-1.46h7.977c.546 0 1.02.195 1.41.586.39.394.59.863.59 1.414v2.148l2.648-1.875q.199-.123.414-.199.21-.075.438-.074.648 0 1.085.438c.438.438.438.644.438 1.062v9q0 .625-.437 1.063c-.438.438-.645.437-1.063.437q-.223 0-.45-.062a1.7 1.7 0 0 1-.425-.188l-2.648-1.875V240c0 .55-.2 1.02-.59 1.414-.39.39-.864.586-1.41.586"/></svg>
             <span class="tb-caret">▾</span>
           </span>
         </span>
@@ -195,17 +327,31 @@
           <span class="share-caret">▾</span>
         </button>
 
-        <span class="sheets-gemini-icon" aria-hidden="true" title="Ask Gemini">
-          <svg viewBox="0 0 24 24" width="20" height="20">
+        <span class="sheets-gemini-icon" data-tooltip="試用 Gemini" aria-label="試用 Gemini">
+          <svg viewBox="0 0 24 24" width="22" height="22">
             <defs>
-              <linearGradient id="gemini-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#4285f4"/>
-                <stop offset="35%" stop-color="#ea4335"/>
-                <stop offset="68%" stop-color="#fbbc04"/>
-                <stop offset="100%" stop-color="#34a853"/>
-              </linearGradient>
+              <radialGradient id="gem-red" cx="50%" cy="8%" r="58%">
+                <stop offset="0%" stop-color="#ea4335"/>
+                <stop offset="100%" stop-color="#ea4335" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gem-yellow" cx="8%" cy="50%" r="58%">
+                <stop offset="0%" stop-color="#fbbc04"/>
+                <stop offset="100%" stop-color="#fbbc04" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gem-green" cx="50%" cy="92%" r="58%">
+                <stop offset="0%" stop-color="#34a853"/>
+                <stop offset="100%" stop-color="#34a853" stop-opacity="0"/>
+              </radialGradient>
+              <clipPath id="gem-star-clip">
+                <path d="M12 2c.7 5.3 4.7 9.3 10 10-5.3.7-9.3 4.7-10 10-.7-5.3-4.7-9.3-10-10 5.3-.7 9.3-4.7 10-10z"/>
+              </clipPath>
             </defs>
-            <path fill="url(#gemini-grad)" d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z"/>
+            <g clip-path="url(#gem-star-clip)">
+              <rect width="24" height="24" fill="#4285f4"/>
+              <rect width="24" height="24" fill="url(#gem-red)"/>
+              <rect width="24" height="24" fill="url(#gem-yellow)"/>
+              <rect width="24" height="24" fill="url(#gem-green)"/>
+            </g>
           </svg>
         </span>
 
@@ -218,14 +364,14 @@
     <!-- GOOGLE SHEETS FORMATTING TOOLBAR (Official SVG icons from svg-image-10.svg) -->
     <div class="sheets-toolbar" aria-hidden="true">
       <div class="tb-search-pill">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="#444746"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
         <span>選單</span>
       </div>
       <div class="tb-group">
         <span class="tb-item"><svg viewBox="2834 0 18 18" width="16" height="16"><path fill="#444746" d="M2847.5 10a2.5 2.5 0 0 0-2.5-2.5h-5.13l1.94 1.94-1.06 1.06-3.75-3.75 3.75-3.75 1.06 1.06-1.94 1.94h5.13c2.21 0 4 1.79 4 4s-1.79 4-4 4h-6v-1.5h6a2.5 2.5 0 0 0 2.5-2.5"/></svg></span>
         <span class="tb-item"><svg viewBox="2132 0 18 18" width="16" height="16"><path fill="#444746" d="M2134.5 10a2.5 2.5 0 0 1 2.5-2.5h5.13l-1.94 1.94 1.06 1.06 3.75-3.75-3.75-3.75-1.06 1.06 1.94 1.94H2137c-2.21 0-4 1.79-4 4s1.79 4 4 4h6v-1.5h-6a2.5 2.5 0 0 1-2.5-2.5"/></svg></span>
-        <span class="tb-item"><svg viewBox="2108 0 18 18" width="16" height="16"><path fill="#444746" d="M2125 8c0-1.1-.9-2-2-2h-1V2h-10v4h-1c-1.1 0-2 .9-2 2v5h3v3h10v-3h3zm-11.5-4.5h7V6h-7zm7 11h-7v-3h7zm1.25-5c-.41 0-.75-.34-.75-.75s.34-.75.75-.75.75.34.75.75-.34.75-.75.75"/></svg></span>
-        <span class="tb-item"><svg viewBox="1888 0 18 18" width="16" height="16"><path fill="#444746" d="M1894 2c-1.66 0-3 1.34-3 3v5.5c0 .83.67 1.5 1.5 1.5h2.5v3.5c0 .83.67 1.5 1.5 1.5h1c.83 0 1.5-.67 1.5-1.5V12h2.5c.83 0 1.5-.67 1.5-1.5V2zm0 1.5h2.5V5h1.5V3.5h1v3h1.5v-3h1v4h-9V5c0-.83.67-1.5 1.5-1.5m-1.5 7V9h9v1.5z"/></svg></span>
+        <span class="tb-item"><svg viewBox="0 0 24 24" width="16" height="16" fill="#444746"><path d="M19 8h-1V3H6v5H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zM8 5h8v3H8V5zm8 12v2H8v-4h8v2zm2-2v-2H6v2H4v-4c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v4h-2z"/><circle cx="18" cy="11.5" r="1"/></svg></span>
+        <span class="tb-item"><svg viewBox="0 0 24 24" width="16" height="16" fill="#444746"><path d="M18 4V3c0-.55-.45-1-1-1H5c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1h12c.55 0 1-.45 1-1V6h1v4H9v11c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-9h8V4h-3zm-2 2H6V4h10v2z"/></svg></span>
       </div>
       <div class="tb-group">
         <span class="tb-item tb-select">100% <span class="tb-caret">▾</span></span>
@@ -234,8 +380,8 @@
       <div class="tb-group">
         <span class="tb-item tb-txt">NT$</span>
         <span class="tb-item tb-txt">%</span>
-        <span class="tb-item tb-dec">.0<small>←</small></span>
-        <span class="tb-item tb-dec">.00<small>→</small></span>
+        <span class="tb-item tb-dec"><svg viewBox="0 0 24 24" width="18" height="18" fill="#444746"><text x="3" y="12" font-family="Arial,sans-serif" font-size="11.5" font-weight="700">.0</text><path d="M12.5 13.5L9 17l3.5 3.5 1.1-1.1-1.6-1.6H19v-1.6h-7l1.6-1.6z"/></svg></span>
+        <span class="tb-item tb-dec"><svg viewBox="0 0 24 24" width="18" height="18" fill="#444746"><text x="1" y="12" font-family="Arial,sans-serif" font-size="11.5" font-weight="700">.00</text><path d="M14.5 13.5L13.4 14.6l1.6 1.6H8v1.6h7l-1.6 1.6 1.1 1.1L18 17z"/></svg></span>
         <span class="tb-item tb-txt">123</span>
       </div>
       <span class="tb-sep"></span>
@@ -253,12 +399,12 @@
         <span class="tb-item"><svg viewBox="546 0 18 18" width="16" height="16"><path fill="#444746" d="M557.96 8.84v-.13c.59-.29 1.61-1.04 1.61-2.58-.01-2.03-2-3.13-3.67-3.13H551v11.99h5.06c1.41 0 3.94-.75 3.94-3.33 0-1.98-1.58-2.65-2.04-2.82M553.5 5.5h2.42c.68 0 1.13.4 1.13.99 0 .47-.31 1.01-1.2 1.01h-2.35zm2.38 7h-2.38v-2h2.32c1.09 0 1.25.63 1.25 1.01 0 .37-.16.99-1.19.99"/></svg></span>
         <span class="tb-item"><svg viewBox="1470 0 18 18" width="16" height="16"><path fill="#444746" d="M1484 5V3h-7v2h2.57l-3.2 8H1474v2h7v-2h-2.48l3.2-8z"/></svg></span>
         <span class="tb-item"><svg viewBox="2504 0 18 18" width="16" height="16"><path fill="#444746" d="M2515.05 11c.44.97-.18 2.28-1.89 2.28-1.87 0-2.41-1.93-2.47-2.15l-1.7.69c.93 3.27 4.06 3.18 4.14 3.18 2.2 0 3.16-1.31 3.3-1.5.35-.46.68-1.47.53-2.5zm-1.36-3c-.69-.24-1.48-.49-2-.91-.99-.79-.45-2.41 1.37-2.41 1.35 0 1.84 1.02 1.96 1.38l1.62-.69c-.02-.06-.72-2.37-3.61-2.37-.81 0-2.3.24-3.16 1.57-.55.86-.74 2.38.21 3.43H2505v1.5h16V8z"/></svg></span>
-        <span class="tb-item tb-color-a">A</span>
-        <span class="tb-item tb-fill-bucket"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 7-7 7-7-7 7-7z"/><path d="M19 14c1.2 1.4 2 2.5 2 3.5a2 2 0 11-4 0c0-1 .8-2.1 2-3.5z"/></svg></span>
+        <span class="tb-item tb-color-a"><svg viewBox="0 0 24 24" width="17" height="17" fill="#444746"><path d="M11 2L5.5 16h2.25l1.12-3h6.25l1.12 3h2.25L13 2h-2zm-1.38 9L12 4.67 14.38 11H9.62z"/><rect x="3" y="19" width="18" height="3.2" fill="#000000"/></svg></span>
       </div>
       <span class="tb-sep"></span>
       <div class="tb-group">
-        <span class="tb-item"><svg viewBox="1316 0 18 18" width="16" height="16"><path fill="#444746" d="M1318 3.5v11c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-11c0-.83-.67-1.5-1.5-1.5h-11c-.83 0-1.5.67-1.5 1.5m12.5 4.75h-4.75V3.5h4.75zm-6.25-4.75v4.75h-4.75V3.5zm-4.75 6.25h4.75v4.75h-4.75zm6.25 4.75V9.75h4.75v4.75z"/></svg></span>
+        <span class="tb-item tb-fill-bucket"><svg viewBox="3986 298 24 24" width="17" height="17"><path fill="#444746" d="M3994.65 316.5l-6.15-6.15a1.7 1.7 0 0 1-.375-.55 1.6 1.6 0 0 1 0-1.25q.125-.3.375-.55l5.75-5.725-2.65-2.65 1.55-1.625 10 10q.25.25.35.55a1.6 1.6 0 0 1 0 1.25q-.1.3-.35.55l-6.15 6.15a1.7 1.7 0 0 1-.55.375 1.6 1.6 0 0 1-1.25 0 1.7 1.7 0 0 1-.55-.375m1.175-12.65-5.35 5.35h10.7zM4005.8 317q-.9 0-1.525-.625a2.2 2.2 0 0 1-.625-1.575q0-.675.325-1.275.35-.6.775-1.175l1.05-1.35 1.1 1.35q.4.575.75 1.175t.35 1.275q0 .926-.65 1.575-.65.625-1.55.625"/><rect x="3988" y="319" width="20" height="3.2" fill="#ffffff"/></svg></span>
+        <span class="tb-item"><svg viewBox="0 0 24 24" width="16" height="16" fill="#444746"><path d="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z"/></svg></span>
         <span class="tb-item tb-muted-icon"><svg viewBox="1690 0 18 18" width="16" height="16"><path fill="#444746" d="M1693.5 3.5h2.5V2h-4v4h1.5zm.69 3.31 1.44 1.44H1691v1.5h4.63l-1.44 1.44 1.06 1.06L1698.5 9l-3.25-3.25zm-.69 5.19h-1.5v4h4v-1.5h-2.5zm11-6h1.5V2h-4v1.5h2.5zm-2.13 2.25 1.44-1.44-1.06-1.06L1699.5 9l3.25 3.25 1.06-1.06-1.44-1.44h4.63v-1.5zm2.13 6.25h-2.5V16h4v-4h-1.5z"/></svg><span class="tb-caret">▾</span></span>
       </div>
       <span class="tb-sep"></span>
@@ -641,8 +787,8 @@
       <div class="sheet-tabs-left">
         <span class="sheet-tab-icon" aria-hidden="true">＋</span>
         <span class="sheet-tab-icon" aria-hidden="true">≡</span>
-        <button id="tab-main-sheet" class="sheet-tab active" type="button">Q4_協作追蹤表 ▾</button>
-        <button id="tab-kpi-sheet" class="sheet-tab" type="button" title="點擊切換至 KPI 報表">營運KPI總覽</button>
+        <button id="tab-main-sheet" class="sheet-tab active" type="button">協作追蹤表 ▾</button>
+        <button id="tab-kpi-sheet" class="sheet-tab" type="button" title="點擊切換至物料認可進度">物料認可進度</button>
         <span class="sheet-tab sheet-tab-static">歷史歸檔_2026</span>
       </div>
       <div class="sheet-tabs-right muted small">
@@ -654,6 +800,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script src="questions.js?v=20261216f"></script>
-  <script src="app.js?v=20261217a"></script>
+  <script src="app.js?v=20261217b"></script>
 </body>
 </html>
