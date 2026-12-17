@@ -10,6 +10,7 @@
   };
 
   const VERDICT_META = {
+    help: { label: '主持人說明', cls: 'verdict-partial' },
     yes: { label: '確認符合', cls: 'verdict-yes' },
     no: { label: '排除', cls: 'verdict-no' },
     partial: { label: '部分相關', cls: 'verdict-partial' },
@@ -358,9 +359,9 @@
               check: { type: 'string' },
               verdict: { type: 'string', enum: ['yes', 'no', 'partial', 'irrelevant', 'close', 'solved'] },
               heat: { type: 'number', minimum: 0, maximum: 100 },
-              hint: { type: 'string' },
+              hint: { type: 'string', enum: ['', '還差事件動機', '還差人物身分', '還差人物關係', '還差物品用途', '還差事件順序', '還差發生方式', '還差現場環境', '還差關鍵因果'] },
             },
-            required: ['verdict', 'heat'],
+            required: ['verdict', 'heat', 'hint'],
             additionalProperties: false,
           },
           keep_alive: '30m',
@@ -1421,13 +1422,16 @@
       const rawText = String(action.text || '').trim().slice(0, 80);
       if (!rawText) return;
 
-      state.stats.totalGuesses += 1;
-      state.askCount += 1;
+      const helpReply = getHostHelpReply(rawText);
+      if (!helpReply) {
+        state.stats.totalGuesses += 1;
+        state.askCount += 1;
+      }
       recordLastPlayedNow();
       const q = state.deck[state.roundIndex];
 
       // 1. LOCAL FAST-PATH (0 API quota!) for 20 Questions exact match
-      if (state.settings.gameType === 'twentyq' && isExactTwentyQMatch(rawText, q)) {
+      if (!helpReply && state.settings.gameType === 'twentyq' && isExactTwentyQMatch(rawText, q)) {
         awardWin(player, rawText, '太神啦！直接正中紅心 🎯');
         return;
       }
@@ -1440,10 +1444,13 @@
         senderAvatar: player.avatar,
         text: rawText,
       });
+      if (helpReply) pushAiMessage('help', helpReply);
       trimMessages();
       broadcastSound('pop');
       broadcastState();
       renderChat();
+
+      if (helpReply) return;
 
       // Queue for AI Host (1.4s batching to save quota when both players type together!)
       queueForAiHost({ player, text: rawText });
@@ -1516,6 +1523,20 @@
   }
 
   // ===== Frugal AI Host Batching & Calling =====
+  function getHostHelpReply(text) {
+    const normalized = String(text || '').replace(/[\s？?！!。，,.～~]/g, '');
+    const hintRequest = /^(?:(?:請|拜託)?(?:可以|能不能|能|可不可以)?(?:給我|給|來)?(?:一點|個|一個)?(?:提示|線索)(?:一下|一點)?(?:嗎|嘛|吧|呢)?|(?:有沒有|有)(?:什麼|一點)?(?:提示|線索)(?:嗎|嘛|呢)?|(?:求|要)(?:提示|線索)|hint)$/iu;
+    if (hintRequest.test(normalized)) {
+      return state.unlockedHints > 0
+        ? '補充說明已展開，請查看左側提示，也可以繼續問是非題。'
+        : '需要提示可點「展開補充說明」，也可以繼續問是非題。';
+    }
+    if (/^(?:怎麼玩|怎麼問|要怎麼玩|我要怎麼問|玩法是什麼|help)$/iu.test(normalized)) {
+      return '請針對題目提出能回答是或否的問題，或直接說出你的推理；需要提示可點「展開補充說明」。';
+    }
+    return '';
+  }
+
   function queueForAiHost(entry) {
     pendingBatch.push(entry);
     state.aiThinking = true;
@@ -1627,8 +1648,14 @@
           `真相：${question.truth}`,
           `核心要素：${(question.keyFacts || []).join('；')}`,
           '優先回答是非問題：內容符合真相用yes，矛盾用no，真相未提及用irrelevant，對一半錯一半用partial。',
+          '若推理的核心原因與真相矛盾，應用no。不能只因提到了相同人物或場景就判partial；partial必須包含一項實際正確的事實和一項錯誤事實。',
           '單純問「跟某事有關嗎」而且真相明確提到該事，應用yes，不是close或solved。',
-          '只有玩家已說出事件的核心原因與關鍵真相，才用solved。只有玩家問還缺什麼，才可用close並填寫10字內的缺漏面向。',
+          '玩家提出完整或部分推理時，先對照核心要素：核心原因與關鍵真相都已說出就用solved，不要求補齊非關鍵細節。',
+          '如果已說中部分核心要素，但仍缺少另一項重要原因或機制，就用close，並在hint指出尚未說出的面向。不要只回答yes，也不要把只猜中一部分判成solved。',
+          'hint只能選擇：還差事件動機、還差人物身分、還差人物關係、還差物品用途、還差事件順序、還差發生方式、還差現場環境、還差關鍵因果。只能指出面向，不能揭露具體人名、物品或手法。',
+          '例：真相有兩個關鍵原因，玩家只解釋其中一個，應回close並指出尚缺面向。若玩家只問「跟身高有關嗎」這種單一是非問題，照常回答yes或no，不主動給方向。',
+          '玩家問「還缺什麼」「接下來往哪想」時，只有最近對話已包含正確的核心線索才用close給缺漏方向；尚無正確推理則用irrelevant，不假裝接近。',
+          '求助、索取提示、詢問玩法不是對湯底的假設，不能回答yes或no；不確定問題的意思時用irrelevant，不能因為玩家提問就附和。',
           '不可在hint透露真相，其他情況hint留空。只回傳JSON：verdict選一個英文值，heat為0到100數字，hint為字串。',
         ].join('\n');
       return parseAiJson(await callLocalAi(localPrompt, userPrompt, 320));
