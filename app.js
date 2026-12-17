@@ -356,16 +356,16 @@
           format: numPredict > 500 ? 'json' : {
             type: 'object',
             properties: {
-              check: { type: 'string' },
+              check: { type: 'string', maxLength: 60 },
               verdict: { type: 'string', enum: ['yes', 'no', 'partial', 'irrelevant', 'close', 'solved'] },
               heat: { type: 'number', minimum: 0, maximum: 100 },
               hint: { type: 'string', enum: ['', '還差事件動機', '還差人物身分', '還差人物關係', '還差物品用途', '還差事件順序', '還差發生方式', '還差現場環境', '還差關鍵因果'] },
             },
-            required: ['verdict', 'heat', 'hint'],
+            required: ['check', 'verdict', 'heat', 'hint'],
             additionalProperties: false,
           },
           keep_alive: '30m',
-          options: { temperature: numPredict > 500 ? 0.8 : 0.1, num_predict: numPredict, num_ctx: 4096 },
+          options: { temperature: numPredict > 500 ? 0.8 : 0, num_predict: numPredict, num_ctx: 4096 },
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -469,8 +469,8 @@
     localNote.classList.toggle('hidden', provider !== 'ollama');
 
     if (provider === 'ollama') {
-      modelSelectEl.innerHTML = '<option value="qwen3:4b">Qwen3 4B（本地文字模型）</option>';
-      aiConfig.model = 'qwen3:4b';
+      modelSelectEl.innerHTML = '<option value="qwen3:8b">Qwen3 8B（本地文字模型）</option>';
+      aiConfig.model = 'qwen3:8b';
     } else if (provider === 'gemini') {
       modelSelectEl.innerHTML = `
         <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最新最省）</option>
@@ -1525,6 +1525,9 @@
   // ===== Frugal AI Host Batching & Calling =====
   function getHostHelpReply(text) {
     const normalized = String(text || '').replace(/[\s？?！!。，,.～~]/g, '');
+    if (/^(?:你好|您好|嗨|哈囉|哈啰|安安|早安|午安|晚安|hello|hi|hey)$/iu.test(normalized)) {
+      return '你好！你可以針對題目問是非題，或直接說出你的推理。';
+    }
     const hintRequest = /^(?:(?:請|拜託)?(?:可以|能不能|能|可不可以)?(?:給我|給|來)?(?:一點|個|一個)?(?:提示|線索)(?:一下|一點)?(?:嗎|嘛|吧|呢)?|(?:有沒有|有)(?:什麼|一點)?(?:提示|線索)(?:嗎|嘛|呢)?|(?:求|要)(?:提示|線索)|hint)$/iu;
     if (hintRequest.test(normalized)) {
       return state.unlockedHints > 0
@@ -1643,22 +1646,24 @@
           '只回傳JSON，包含verdict（單一英文值）、heat（0到100數字）、hint（空字串）。',
         ].join('\n')
         : [
-          '你是海龜湯裁判，根據已知真相回答玩家的問題，不要自行編造事實。',
+          '你是海龜湯主持人。先理解玩家當句意圖，再依真相判斷，不要一律回答部分是。',
           `湯面：${question.surface}`,
           `真相：${question.truth}`,
           `核心要素：${(question.keyFacts || []).join('；')}`,
-          '優先回答是非問題：內容符合真相用yes，矛盾用no，真相未提及用irrelevant，對一半錯一半用partial。',
-          '若推理的核心原因與真相矛盾，應用no。不能只因提到了相同人物或場景就判partial；partial必須包含一項實際正確的事實和一項錯誤事實。',
-          '單純問「跟某事有關嗎」而且真相明確提到該事，應用yes，不是close或solved。',
-          '玩家提出完整或部分推理時，先對照核心要素：核心原因與關鍵真相都已說出就用solved，不要求補齊非關鍵細節。',
-          '如果已說中部分核心要素，但仍缺少另一項重要原因或機制，就用close，並在hint指出尚未說出的面向。不要只回答yes，也不要把只猜中一部分判成solved。',
-          'hint只能選擇：還差事件動機、還差人物身分、還差人物關係、還差物品用途、還差事件順序、還差發生方式、還差現場環境、還差關鍵因果。只能指出面向，不能揭露具體人名、物品或手法。',
-          '例：真相有兩個關鍵原因，玩家只解釋其中一個，應回close並指出尚缺面向。若玩家只問「跟身高有關嗎」這種單一是非問題，照常回答yes或no，不主動給方向。',
-          '玩家問「還缺什麼」「接下來往哪想」時，只有最近對話已包含正確的核心線索才用close給缺漏方向；尚無正確推理則用irrelevant，不假裝接近。',
-          '求助、索取提示、詢問玩法不是對湯底的假設，不能回答yes或no；不確定問題的意思時用irrelevant，不能因為玩家提問就附和。',
-          '不可在hint透露真相，其他情況hint留空。只回傳JSON：verdict選一個英文值，heat為0到100數字，hint為字串。',
+          'check先用一句話說明當句在問什麼，以及真相支持或否定它的依據。check僅供內部核對，不顯示給玩家。',
+          '普通是非問題：真相支持yes，與真相矛盾no，未交代或與案情無關irrelevant。寒暄和無法理解的輸入也用irrelevant。',
+          'partial只用於同一句明確同時包含正確和錯誤的主張。未知、不確定、打招呼都不能用partial。',
+          '按上下文理解口語、同義詞和代詞，不要只比對字面。湯面是表象，湯底是真實狀況；問實際情況時依湯底回答。',
+          '玩家提出推理：說中所有核心原因用solved，不要求枝節；說中部分核心但缺重要原因用close，hint指出缺漏面向；核心原因錯誤用no。',
+          'close的hint必須從允許的方向中選一個，不得透露具體答案。普通是非問題的hint留空。',
+          '過去AI的回覆可能有誤，必須獨立依湯底核對最新輸入，不能沿用先前判斷。只輸出指定JSON。',
         ].join('\n');
-      return parseAiJson(await callLocalAi(localPrompt, userPrompt, 320));
+      const result = parseAiJson(await callLocalAi(localPrompt, userPrompt, 320));
+      if (result.verdict !== 'close' && result.verdict !== 'solved') {
+        // Ordinary yes/no answers are evidence, not proof that the puzzle is nearly solved.
+        result.heat = Math.max(state.heat, Math.min(70, state.heat + (result.verdict === 'yes' ? 4 : result.verdict === 'partial' ? 1 : 0)));
+      }
+      return result;
     }
 
     if (aiConfig.provider === 'gemini') {
@@ -1741,14 +1746,19 @@
     const cleaned = String(raw || '').replace(/```json|```/gi, '').trim();
     const match = cleaned.match(/\{[\s\S]*\}/);
     const parsed = JSON.parse(match ? match[0] : cleaned);
-    const verdict = VERDICT_META[parsed.verdict] ? parsed.verdict : 'partial';
+    if (!VERDICT_META[parsed.verdict] || parsed.verdict === 'help') {
+      throw new Error('AI 未提供有效的裁判結果，請重試');
+    }
+    const verdict = parsed.verdict;
     const hintText = String(parsed.hint || '').trim().slice(0, 18);
     const reply = (verdict === 'close' && hintText)
       ? `非常接近了！（${hintText}）`
       : (STRICT_REPLIES[verdict] || '部分是。');
     return {
       verdict,
-      heat: Number(parsed.heat ?? state.heat),
+      heat: verdict === 'solved' ? 100 : verdict === 'close'
+        ? Math.max(80, Math.min(95, Number(parsed.heat) || 80))
+        : Number(parsed.heat ?? state.heat),
       reply,
     };
   }
