@@ -222,9 +222,60 @@
     renderAvatarPicker();
     restoreProfile();
     restoreAiConfigUI();
+    initLastPlayedTooltip();
     checkUrlRoom();
     bindEvents();
     setConnectionStatus('idle', '尚未連線');
+  }
+
+  function formatRelativePlayTime(ts) {
+    if (!ts) return '上次編輯時間：尚未紀錄';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return '上次編輯時間：剛剛';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `上次編輯時間：${diffMin} 分鐘前`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `上次編輯時間：${diffHr} 小時前`;
+    const diffDay = Math.floor(diffHr / 24);
+    return `上次編輯時間：${diffDay} 天前`;
+  }
+
+  function updateLastPlayedTooltip() {
+    const el = $('sheets-history-btn');
+    if (!el) return;
+    const ts = Number(localStorage.getItem('gt_last_played_at') || 0);
+    el.setAttribute('data-tooltip', formatRelativePlayTime(ts));
+  }
+
+  function recordLastPlayedNow() {
+    localStorage.setItem('gt_last_played_at', String(Date.now()));
+    updateLastPlayedTooltip();
+  }
+
+  function initLastPlayedTooltip() {
+    updateLastPlayedTooltip();
+    setInterval(updateLastPlayedTooltip, 30000);
+    const titleEl = $('sheets-doc-title');
+    if (titleEl) {
+      const savedTitle = localStorage.getItem('gt_doc_title');
+      if (savedTitle) {
+        titleEl.textContent = savedTitle;
+        document.title = `${savedTitle} - Google 試算表`;
+      }
+      const commitTitle = () => {
+        const clean = titleEl.textContent.replace(/\s+/g, ' ').trim() || '物料追蹤進度';
+        titleEl.textContent = clean;
+        document.title = `${clean} - Google 試算表`;
+        localStorage.setItem('gt_doc_title', clean);
+      };
+      titleEl.addEventListener('blur', commitTitle);
+      titleEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          titleEl.blur();
+        }
+      });
+    }
   }
 
   function renderAvatarPicker() {
@@ -532,6 +583,9 @@
         if (isHost && state.phase !== 'lobby' && state.phase !== 'waiting') openAiModal();
         else showToast('建立房間並開始後，可在此即時更換 API 設定');
       });
+    }
+    if ($('menu-help-btn')) {
+      $('menu-help-btn').addEventListener('click', copyPlayedQuestionsReport);
     }
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -977,9 +1031,44 @@
     });
   }
 
+  // ===== Played Questions History (never repeat played questions) =====
+  function getPlayedSet(gameType) {
+    const key = gameType === 'turtle' ? 'gt_played_turtle' : 'gt_played_twentyq';
+    try {
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function markQuestionPlayed(gameType, q) {
+    if (!q) return;
+    const id = gameType === 'turtle' ? q.title : q.answer;
+    if (!id) return;
+    const key = gameType === 'turtle' ? 'gt_played_turtle' : 'gt_played_twentyq';
+    const set = getPlayedSet(gameType);
+    if (!set.has(id)) {
+      set.add(id);
+      localStorage.setItem(key, JSON.stringify([...set]));
+    }
+  }
+
+  function copyPlayedQuestionsReport() {
+    const tq = [...getPlayedSet('twentyq')];
+    const ts = [...getPlayedSet('turtle')];
+    const report = [
+      `【已玩過題目紀錄】`,
+      `20問已玩（${tq.length}題）：${tq.join('、') || '無'}`,
+      `海龜湯已玩（${ts.length}題）：${ts.join('、') || '無'}`,
+    ].join('\n');
+    copyText(report, `已複製遊玩紀錄（20問 ${tq.length} 題、海龜湯 ${ts.length} 題），貼給 AI 即可換新題！`);
+  }
+
   // ===== Host Game Flow =====
   function hostStartGame() {
     clearTimers();
+    recordLastPlayedNow();
     updateAiHostLabel();
 
     let pool = [];
@@ -990,6 +1079,17 @@
         : bank.filter((q) => q.category === state.settings.category);
     } else {
       pool = [...(window.TURTLE_SOUP_BANK || [])];
+    }
+
+    const played = getPlayedSet(state.settings.gameType);
+    const unplayed = pool.filter((q) => {
+      const id = state.settings.gameType === 'turtle' ? q.title : q.answer;
+      return !played.has(id);
+    });
+    if (unplayed.length > 0) {
+      pool = unplayed;
+    } else if (pool.length > 0) {
+      showToast('此分類題庫已全部玩過！點上方「說明」可複製已玩清單請 AI 換新題');
     }
 
     pool = shuffleArray(pool);
@@ -1106,7 +1206,8 @@
       pushSystemMessage('🤖 Copilot 正在現場原創高難度海龜湯題目…');
       broadcastState();
       render();
-      const usedTitles = state.deck.slice(0, state.roundIndex).map((item) => item.title).filter(Boolean);
+      const playedTitles = [...getPlayedSet('turtle')];
+      const usedTitles = [...new Set([...playedTitles, ...state.deck.slice(0, state.roundIndex).map((item) => item.title).filter(Boolean)])];
       const aiQ = await generateAiTurtleSoup(usedTitles);
       if (aiQ) {
         state.deck[state.roundIndex] = aiQ;
@@ -1117,6 +1218,7 @@
     }
 
     state.phase = 'playing';
+    markQuestionPlayed(state.settings.gameType, q);
     state.timeLeft = state.settings.timePerRound;
     state.heat = 10;
     state.askCount = 0;
@@ -1161,6 +1263,7 @@
 
       state.stats.totalGuesses += 1;
       state.askCount += 1;
+      recordLastPlayedNow();
       const q = state.deck[state.roundIndex];
 
       // 1. LOCAL FAST-PATH (0 API quota!) for 20 Questions exact match
