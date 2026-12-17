@@ -256,40 +256,104 @@
   }
 
   let groqLiveModels = [];
+  let mistralLiveModels = [];
+  let openrouterLiveModels = [];
 
-  async function fetchGroqModels(apiKey) {
-    if (!apiKey || !apiKey.trim()) return [];
-    try {
-      const res = await fetch('https://api.groq.com/openai/v1/models', {
-        headers: { Authorization: `Bearer ${apiKey.trim()}` },
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      const skipRe = /whisper|tts|guard|embed|moderation|audio|playai|orpheus|allam/i;
-      const priority = ['qwen/qwen3-32b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
-      const list = (data.data || [])
-        .map((m) => m.id)
-        .filter((id) => id && !skipRe.test(id))
-        .sort((a, b) => {
-          const pa = priority.indexOf(a);
-          const pb = priority.indexOf(b);
-          if (pa !== -1 || pb !== -1) return (pa === -1 ? 999 : pa) - (pb === -1 ? 999 : pb);
-          return a.localeCompare(b);
+  const OPENAI_COMPAT_ENDPOINTS = {
+    groq: 'https://api.groq.com/openai/v1/chat/completions',
+    mistral: 'https://api.mistral.ai/v1/chat/completions',
+    openrouter: 'https://openrouter.ai/api/v1/chat/completions',
+  };
+
+  async function fetchProviderModels(provider, apiKey) {
+    if (provider === 'groq') {
+      if (!apiKey || !apiKey.trim()) return [];
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/models', {
+          headers: { Authorization: `Bearer ${apiKey.trim()}` },
         });
-      if (list.length > 0) {
-        groqLiveModels = list;
-        if (!groqLiveModels.includes(aiConfig.model)) {
-          aiConfig.model = groqLiveModels[0];
-          localStorage.setItem('gt_ai_model', aiConfig.model);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const skipRe = /whisper|tts|guard|embed|moderation|audio|playai|orpheus|allam/i;
+        const priority = ['qwen/qwen3.8-27b', 'qwen/qwen3-32b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
+        const list = (data.data || [])
+          .map((m) => m.id)
+          .filter((id) => id && !skipRe.test(id))
+          .sort((a, b) => {
+            const pa = priority.indexOf(a);
+            const pb = priority.indexOf(b);
+            if (pa !== -1 || pb !== -1) return (pa === -1 ? 999 : pa) - (pb === -1 ? 999 : pb);
+            return a.localeCompare(b);
+          });
+        if (list.length > 0) {
+          groqLiveModels = list;
+          syncFetchedModel(provider, list);
         }
-        updateModelOptions();
-        if (els.modalAiModel && els.modalAiProvider && els.modalAiProvider.value === 'groq') {
-          updateModelOptionsFor('groq', els.modalAiModel, els.modalAiModelWrap, els.modalAiKeyWrap);
-        }
+        return list;
+      } catch (_) {
+        return [];
       }
-      return list;
-    } catch (_) {
-      return [];
+    } else if (provider === 'mistral') {
+      if (!apiKey || !apiKey.trim()) return [];
+      try {
+        const res = await fetch('https://api.mistral.ai/v1/models', {
+          headers: { Authorization: `Bearer ${apiKey.trim()}` },
+        });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const skipRe = /embed|ocr|moderation|voxtral|codestral/i;
+        const priority = ['mistral-small-latest', 'open-mistral-nemo', 'mistral-medium-latest', 'mistral-large-latest'];
+        const list = (data.data || [])
+          .map((m) => m.id)
+          .filter((id) => id && !skipRe.test(id))
+          .sort((a, b) => {
+            const pa = priority.indexOf(a);
+            const pb = priority.indexOf(b);
+            if (pa !== -1 || pb !== -1) return (pa === -1 ? 999 : pa) - (pb === -1 ? 999 : pb);
+            return a.localeCompare(b);
+          });
+        if (list.length > 0) {
+          mistralLiveModels = list;
+          syncFetchedModel(provider, list);
+        }
+        return list;
+      } catch (_) {
+        return [];
+      }
+    } else if (provider === 'openrouter') {
+      try {
+        const res = await fetch('https://openrouter.ai/api/v1/models');
+        if (!res.ok) return [];
+        const data = await res.json();
+        const freeList = (data.data || [])
+          .map((m) => m.id)
+          .filter((id) => id && id.endsWith(':free'))
+          .sort((a, b) => {
+            const score = (s) => (/qwen/i.test(s) ? 1 : /deepseek/i.test(s) ? 2 : /gemma/i.test(s) ? 3 : /llama/i.test(s) ? 4 : 9);
+            const d = score(a) - score(b);
+            return d !== 0 ? d : a.localeCompare(b);
+          });
+        const list = ['openrouter/free', ...freeList.slice(0, 25)];
+        if (list.length > 0) {
+          openrouterLiveModels = list;
+          syncFetchedModel(provider, list);
+        }
+        return list;
+      } catch (_) {
+        return [];
+      }
+    }
+    return [];
+  }
+
+  function syncFetchedModel(provider, list) {
+    if (aiConfig.provider === provider && !list.includes(aiConfig.model)) {
+      aiConfig.model = list[0];
+      localStorage.setItem('gt_ai_model', aiConfig.model);
+    }
+    updateModelOptions();
+    if (els.modalAiModel && els.modalAiProvider && els.modalAiProvider.value === provider) {
+      updateModelOptionsFor(provider, els.modalAiModel, els.modalAiModelWrap, els.modalAiKeyWrap);
     }
   }
 
@@ -306,7 +370,23 @@
     } else if (provider === 'groq') {
       const list = groqLiveModels.length > 0
         ? groqLiveModels
-        : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'];
+        : ['qwen/qwen3.8-27b', 'qwen/qwen3-32b', 'openai/gpt-oss-120b'];
+      modelSelectEl.innerHTML = list
+        .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)
+        .join('');
+      if (!list.includes(aiConfig.model)) aiConfig.model = list[0];
+    } else if (provider === 'mistral') {
+      const list = mistralLiveModels.length > 0
+        ? mistralLiveModels
+        : ['mistral-small-latest', 'open-mistral-nemo', 'mistral-large-latest'];
+      modelSelectEl.innerHTML = list
+        .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)
+        .join('');
+      if (!list.includes(aiConfig.model)) aiConfig.model = list[0];
+    } else if (provider === 'openrouter') {
+      const list = openrouterLiveModels.length > 0
+        ? openrouterLiveModels
+        : ['openrouter/free', 'qwen/qwen3-32b:free', 'deepseek/deepseek-r1-0528:free', 'meta-llama/llama-3.3-70b-instruct:free'];
       modelSelectEl.innerHTML = list
         .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)
         .join('');
@@ -883,23 +963,29 @@
         const data = await res.json();
         text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       } else {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${aiConfig.apiKey}`,
-          },
-          body: JSON.stringify({
-            model: aiConfig.model,
-            temperature: 0.9,
-            max_tokens: 520,
-            response_format: { type: 'json_object' },
-            messages: [
-              { role: 'system', content: sysPrompt },
-              { role: 'user', content: '請出一道全新高難度原創海龜湯題目。' },
-            ],
-          }),
+        const endpoint = OPENAI_COMPAT_ENDPOINTS[aiConfig.provider] || OPENAI_COMPAT_ENDPOINTS.groq;
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${aiConfig.apiKey}`,
+        };
+        if (aiConfig.provider === 'openrouter') {
+          headers['HTTP-Referer'] = window.location.origin;
+          headers['X-Title'] = 'Sheets Coop';
+        }
+        const makeBody = (useJsonFmt) => JSON.stringify({
+          model: aiConfig.model,
+          temperature: 0.9,
+          max_tokens: 520,
+          ...(useJsonFmt ? { response_format: { type: 'json_object' } } : {}),
+          messages: [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: '請出一道全新高難度原創海龜湯題目。' },
+          ],
         });
+        let res = await fetch(endpoint, { method: 'POST', headers, body: makeBody(true) });
+        if (res.status === 400) {
+          res = await fetch(endpoint, { method: 'POST', headers, body: makeBody(false) });
+        }
         if (!res.ok) return null;
         const data = await res.json();
         text = data?.choices?.[0]?.message?.content || '';
@@ -1213,24 +1299,30 @@
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       return parseAiJson(text);
     } else {
-      // Groq (OpenAI-compatible)
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${aiConfig.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: aiConfig.model,
-          temperature: state.settings.gameType === 'turtle' ? 0.2 : 0.4,
-          max_tokens: 260,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-        }),
+      // OpenAI-compatible (Groq / Mistral / OpenRouter)
+      const endpoint = OPENAI_COMPAT_ENDPOINTS[aiConfig.provider] || OPENAI_COMPAT_ENDPOINTS.groq;
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${aiConfig.apiKey}`,
+      };
+      if (aiConfig.provider === 'openrouter') {
+        headers['HTTP-Referer'] = window.location.origin;
+        headers['X-Title'] = 'Sheets Coop';
+      }
+      const makeBody = (useJsonFmt) => JSON.stringify({
+        model: aiConfig.model,
+        temperature: state.settings.gameType === 'turtle' ? 0.2 : 0.4,
+        max_tokens: 260,
+        ...(useJsonFmt ? { response_format: { type: 'json_object' } } : {}),
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
       });
+      let res = await fetch(endpoint, { method: 'POST', headers, body: makeBody(true) });
+      if (res.status === 400) {
+        res = await fetch(endpoint, { method: 'POST', headers, body: makeBody(false) });
+      }
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData?.error?.message || `HTTP ${res.status}`);
@@ -1279,8 +1371,8 @@
     btnEl.textContent = '測試中…';
     const oldType = state.settings.gameType;
     try {
-      if (aiConfig.provider === 'groq') {
-        const list = await fetchGroqModels(aiConfig.apiKey);
+      if (aiConfig.provider === 'groq' || aiConfig.provider === 'mistral' || aiConfig.provider === 'openrouter') {
+        const list = await fetchProviderModels(aiConfig.provider, aiConfig.apiKey);
         if (list.length > 0 && !list.includes(aiConfig.model)) {
           aiConfig.model = list[0];
           localStorage.setItem('gt_ai_model', aiConfig.model);
