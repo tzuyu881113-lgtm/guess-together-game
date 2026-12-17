@@ -1828,12 +1828,50 @@ input[type="password"]:focus,
 }
 
 .boss-body {
+  position: relative;
   width: 100%;
   margin: 0;
   padding: 0;
   flex: 1;
   overflow: auto;
   background: #ffffff;
+}
+
+.boss-table {
+  user-select: none;
+}
+
+.boss-table [contenteditable="true"] {
+  user-select: text;
+}
+
+.boss-table td.boss-in-range,
+.boss-table th.boss-in-range {
+  background: rgba(14, 101, 235, 0.1) !important;
+}
+
+.boss-range-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #1a73e8;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.boss-range-box:not(.is-multi) {
+  border-color: transparent;
+}
+
+.boss-fill-handle {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1a73e8;
+  border: 1px solid #ffffff;
+  box-sizing: content-box;
 }
 
 .boss-table {

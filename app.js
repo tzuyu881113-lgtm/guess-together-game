@@ -498,6 +498,7 @@
     }
     // Fix row numbers (Row 1 = header, Row 2..146 = data) & enable Excel-like cell selection/editing (non-persistent)
     const bossTable = bossOverlay ? bossOverlay.querySelector('.boss-table') : null;
+    let repaintBossRange = () => {};
     if (bossTable) {
       bossTable.querySelectorAll('tbody tr').forEach((tr, idx) => {
         const rn = tr.querySelector('.row-num');
@@ -522,14 +523,104 @@
         if (fCell) fCell.textContent = `${colLetters[colIdx] || 'A'}${rowNum}`;
         if (fContent) fContent.textContent = cell.textContent;
       };
-      const firstHeaderCell = bossTable.querySelector('thead tr.boss-header-row th:nth-child(2)');
-      if (firstHeaderCell) selectBossCell(firstHeaderCell);
+      // ===== Drag range selection + fill handle dot =====
+      const bossBody = bossOverlay.querySelector('.boss-body');
+      const gridRows = [bossTable.querySelector('thead tr.boss-header-row'), ...bossTable.querySelectorAll('tbody tr')];
+      const rangeBox = document.createElement('div');
+      rangeBox.className = 'boss-range-box hidden';
+      rangeBox.innerHTML = '<span class="boss-fill-handle"></span>';
+      bossBody.appendChild(rangeBox);
+      let rangeAnchor = null;
+      let rangeFocus = null;
+      let rangeDragging = false;
+      const cellAt = (r, c) => (gridRows[r] ? gridRows[r].children[c] : null);
+      const posOf = (cell) => ({ r: gridRows.indexOf(cell.parentElement), c: cell.cellIndex });
+      const paintRange = () => {
+        bossTable.querySelectorAll('.boss-in-range').forEach((el) => el.classList.remove('boss-in-range'));
+        if (!rangeAnchor || !rangeFocus || bossOverlay.classList.contains('hidden')) return;
+        const r1 = Math.min(rangeAnchor.r, rangeFocus.r);
+        const r2 = Math.max(rangeAnchor.r, rangeFocus.r);
+        const c1 = Math.min(rangeAnchor.c, rangeFocus.c);
+        const c2 = Math.max(rangeAnchor.c, rangeFocus.c);
+        const multi = r1 !== r2 || c1 !== c2;
+        if (multi) {
+          for (let r = r1; r <= r2; r++) {
+            for (let c = c1; c <= c2; c++) {
+              const cell = cellAt(r, c);
+              if (cell) cell.classList.add('boss-in-range');
+            }
+          }
+        }
+        const tl = cellAt(r1, c1);
+        const br = cellAt(r2, c2);
+        if (!tl || !br) return;
+        const bodyRect = bossBody.getBoundingClientRect();
+        const a = tl.getBoundingClientRect();
+        const b = br.getBoundingClientRect();
+        rangeBox.style.left = `${a.left - bodyRect.left + bossBody.scrollLeft}px`;
+        rangeBox.style.top = `${a.top - bodyRect.top + bossBody.scrollTop}px`;
+        rangeBox.style.width = `${b.right - a.left}px`;
+        rangeBox.style.height = `${b.bottom - a.top}px`;
+        rangeBox.classList.toggle('is-multi', multi);
+        rangeBox.classList.remove('hidden');
+        const fCell = $('formula-cell-ref');
+        if (fCell) {
+          fCell.textContent = multi
+            ? `${colLetters[c1]}${r1 + 1}:${colLetters[c2]}${r2 + 1}`
+            : `${colLetters[c1]}${r1 + 1}`;
+        }
+      };
+      repaintBossRange = paintRange;
+      const setSingleRange = (cell) => {
+        rangeAnchor = posOf(cell);
+        rangeFocus = posOf(cell);
+        paintRange();
+      };
 
-      bossTable.addEventListener('click', (e) => {
+      const firstHeaderCell = bossTable.querySelector('thead tr.boss-header-row th:nth-child(2)');
+      if (firstHeaderCell) {
+        selectBossCell(firstHeaderCell);
+        rangeAnchor = posOf(firstHeaderCell);
+        rangeFocus = posOf(firstHeaderCell);
+      }
+
+      bossTable.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
         const cell = e.target.closest('td, thead tr.boss-header-row th');
         if (!cell || cell.classList.contains('row-num')) return;
-        selectBossCell(cell);
+        if (cell.isContentEditable) return;
+        e.preventDefault();
+        if (e.shiftKey && rangeAnchor) {
+          rangeFocus = posOf(cell);
+        } else {
+          selectBossCell(cell);
+          rangeAnchor = posOf(cell);
+          rangeFocus = posOf(cell);
+        }
+        rangeDragging = true;
+        paintRange();
       });
+      document.addEventListener('mousemove', (e) => {
+        if (!rangeDragging) return;
+        const bodyRect = bossBody.getBoundingClientRect();
+        if (e.clientY > bodyRect.bottom - 24) bossBody.scrollTop += 18;
+        else if (e.clientY < bodyRect.top + 50) bossBody.scrollTop -= 18;
+        if (e.clientX > bodyRect.right - 24) bossBody.scrollLeft += 18;
+        else if (e.clientX < bodyRect.left + 50) bossBody.scrollLeft -= 18;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = el && el.closest ? el.closest('.boss-table td, .boss-table thead tr.boss-header-row th') : null;
+        if (!cell || cell.classList.contains('row-num')) return;
+        const p = posOf(cell);
+        if (p.r < 0) return;
+        if (!rangeFocus || p.r !== rangeFocus.r || p.c !== rangeFocus.c) {
+          rangeFocus = p;
+          paintRange();
+        }
+      });
+      document.addEventListener('mouseup', () => {
+        rangeDragging = false;
+      });
+      window.addEventListener('resize', paintRange);
       bossTable.addEventListener('dblclick', (e) => {
         const cell = e.target.closest('td, thead tr.boss-header-row th');
         if (!cell || cell.classList.contains('row-num')) return;
@@ -553,7 +644,9 @@
           const tr = selectedBossCell.parentElement;
           const nextTr = tr && tr.nextElementSibling;
           if (nextTr && nextTr.children[selectedBossCell.cellIndex]) {
-            selectBossCell(nextTr.children[selectedBossCell.cellIndex]);
+            const nextCell = nextTr.children[selectedBossCell.cellIndex];
+            selectBossCell(nextCell);
+            setSingleRange(nextCell);
           }
         }
       });
@@ -565,12 +658,7 @@
       bossOverlay.classList.toggle('hidden', !show);
       if (tabMain) tabMain.classList.toggle('active', !show);
       if (tabKpi) tabKpi.classList.toggle('active', show);
-      const fCell = $('formula-cell-ref');
-      const fContent = $('formula-content');
-      if (show) {
-        if (fCell) fCell.textContent = 'A1';
-        if (fContent) fContent.textContent = '料号';
-      }
+      if (show) requestAnimationFrame(() => repaintBossRange());
     };
     const toggleBoss = () => bossOverlay && setBossVisible(bossOverlay.classList.contains('hidden'));
     if ($('boss-btn')) $('boss-btn').addEventListener('click', toggleBoss);
