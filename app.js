@@ -336,6 +336,52 @@
     chatanywhere: 'https://api.chatanywhere.org/v1/chat/completions',
   };
 
+  function hasAiConnection() {
+    return aiConfig.provider === 'ollama' ||
+      (aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5);
+  }
+
+  async function callLocalAi(systemPrompt, userPrompt, numPredict) {
+    let res;
+    try {
+      res = await fetch('http://127.0.0.1:11434/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(180000),
+        body: JSON.stringify({
+          model: aiConfig.model,
+          stream: false,
+          think: false,
+          format: numPredict > 500 ? 'json' : {
+            type: 'object',
+            properties: {
+              check: { type: 'string' },
+              verdict: { type: 'string', enum: ['yes', 'no', 'partial', 'irrelevant', 'close', 'solved'] },
+              heat: { type: 'number', minimum: 0, maximum: 100 },
+              hint: { type: 'string' },
+            },
+            required: ['verdict', 'heat'],
+            additionalProperties: false,
+          },
+          keep_alive: '30m',
+          options: { temperature: numPredict > 500 ? 0.8 : 0.1, num_predict: numPredict, num_ctx: 4096 },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+        }),
+      });
+    } catch (err) {
+      throw new Error(err.name === 'TimeoutError'
+        ? '本地 AI 回應逾時，請稍後再試。'
+        : '無法連線本地 AI。請先執行「啟動本地AI.cmd」；若瀏覽器詢問本機網路存取權限，請允許。');
+    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '本地 AI HTTP ' + res.status);
+    if (!data.message?.content) throw new Error('本地 AI 未傳回文字');
+    return data.message.content;
+  }
+
   async function fetchProviderModels(provider, apiKey) {
     if (provider === 'groq') {
       if (!apiKey || !apiKey.trim()) return [];
@@ -409,8 +455,22 @@
   function updateModelOptionsFor(provider, modelSelectEl, modelWrapEl, keyWrapEl) {
     modelWrapEl.classList.toggle('hidden', provider === 'offline');
     keyWrapEl.classList.toggle('hidden', provider === 'offline');
+    keyWrapEl.querySelectorAll('label, input, details').forEach((el) => {
+      el.classList.toggle('hidden', provider === 'ollama');
+    });
+    let localNote = keyWrapEl.querySelector('.local-ai-note');
+    if (!localNote) {
+      localNote = document.createElement('p');
+      localNote.className = 'local-ai-note muted small';
+      localNote.textContent = '免 API Key。請在這台房主電腦啟動本地 AI，並允許瀏覽器存取本機網路。朋友不需安裝。';
+      keyWrapEl.prepend(localNote);
+    }
+    localNote.classList.toggle('hidden', provider !== 'ollama');
 
-    if (provider === 'gemini') {
+    if (provider === 'ollama') {
+      modelSelectEl.innerHTML = '<option value="qwen3:4b">Qwen3 4B（本地文字模型）</option>';
+      aiConfig.model = 'qwen3:4b';
+    } else if (provider === 'gemini') {
       modelSelectEl.innerHTML = `
         <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最新最省）</option>
         <option value="gemini-3.5-flash">gemini-3.5-flash（更聰明）</option>
@@ -459,7 +519,9 @@
   }
 
   function updateAiHostLabel() {
-    if (aiConfig.provider === 'offline' || !aiConfig.apiKey.trim()) {
+    if (aiConfig.provider === 'ollama') {
+      state.aiHostLabel = '本地 AI (' + aiConfig.model + ')';
+    } else if (aiConfig.provider === 'offline' || !aiConfig.apiKey.trim()) {
       state.aiHostLabel = '離線規則引擎（0 用量）';
     } else if (aiConfig.provider === 'gemini') {
       state.aiHostLabel = `Copilot (${aiConfig.model})`;
@@ -1199,7 +1261,7 @@
   }
 
   async function generateAiTurtleSoup(usedTitles = []) {
-    const useRealAi = aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5;
+    const useRealAi = hasAiConnection();
     if (!useRealAi) return null;
 
     const avoidList = usedTitles.slice(-12).join('、') || '無';
@@ -1218,7 +1280,17 @@
 
     try {
       let text = '';
-      if (aiConfig.provider === 'gemini') {
+      if (aiConfig.provider === 'ollama') {
+        const localSystem = [
+          '你是繁體中文海龜湯作者，請創作一個有合理解釋的懸疑推理故事。',
+          '必須填入實際故事內容，不能複製欄位說明或用佔位文字。',
+          '輸出JSON物件，欄位：title為實際故事標題；category為推理；surface為60到110字謎面；truth為80到160字完整真相；keyFacts為關鍵事實字串陣列；keywords為關鍵詞陣列；hints為一則不洩底提示的陣列。',
+          '湯面只描述看似矛盾的現象，湯底說明所有因果。避免夢境、精神病、人肉湯等老梗。',
+          '故事必須是現實生活可能發生的事，只需一個明確反轉。禁止超自然、科幻、自創科技或違反物理的解釋。',
+          `避免使用這些舊標題：${avoidList}`,
+        ].join('\n');
+        text = await callLocalAi(localSystem, '現在請寫出一篇完整的新故事，並以JSON回覆。', 1400);
+      } else if (aiConfig.provider === 'gemini') {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
         const res = await fetch(url, {
           method: 'POST',
@@ -1450,7 +1522,7 @@
     broadcastState();
     renderChat();
 
-    const useRealAi = aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5;
+    const useRealAi = hasAiConnection();
     const delayMs = useRealAi ? (state.players.length > 1 ? 450 : 50) : 150;
 
     clearTimeout(batchTimer);
@@ -1466,7 +1538,7 @@
 
     const batch = pendingBatch.splice(0, pendingBatch.length);
     const q = state.deck[state.roundIndex];
-    const useRealAi = aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5;
+    const useRealAi = hasAiConnection();
 
     let result = null;
     if (useRealAi) {
@@ -1538,6 +1610,29 @@
     }
 
     const userPrompt = `最近對話：\n${recentHistory || '無'}\n\n最新輸入：${newInputs}`;
+
+    if (aiConfig.provider === 'ollama') {
+      const localPrompt = state.settings.gameType === 'twentyq'
+        ? [
+          '你是20問猜謎裁判。根據秘密答案，誠實回答玩家的是非問題。',
+          `秘密答案：${question.answer}。分類：${question.category}。特徵：${(question.tags || []).join('、')}。`,
+          '如果玩家提問的屬性符合答案，verdict=yes；不符合則no；無法判斷則partial；不相關則irrelevant。只有玩家直接猜出答案才是solved。',
+          '例如秘密答案是蘋果：「是吃的嗎」->yes；「是交通工具嗎」->no；「答案是蘋果」->solved。',
+          '回答是或否不算洩漏答案。不要在hint欄提供額外提示。',
+          '只回傳JSON，包含verdict（單一英文值）、heat（0到100數字）、hint（空字串）。',
+        ].join('\n')
+        : [
+          '你是海龜湯裁判，根據已知真相回答玩家的問題，不要自行編造事實。',
+          `湯面：${question.surface}`,
+          `真相：${question.truth}`,
+          `核心要素：${(question.keyFacts || []).join('；')}`,
+          '優先回答是非問題：內容符合真相用yes，矛盾用no，真相未提及用irrelevant，對一半錯一半用partial。',
+          '單純問「跟某事有關嗎」而且真相明確提到該事，應用yes，不是close或solved。',
+          '只有玩家已說出事件的核心原因與關鍵真相，才用solved。只有玩家問還缺什麼，才可用close並填寫10字內的缺漏面向。',
+          '不可在hint透露真相，其他情況hint留空。只回傳JSON：verdict選一個英文值，heat為0到100數字，hint為字串。',
+        ].join('\n');
+      return parseAiJson(await callLocalAi(localPrompt, userPrompt, 320));
+    }
 
     if (aiConfig.provider === 'gemini') {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
@@ -1636,7 +1731,7 @@
       showToast('目前為零額度離線模式，無需測試 API！');
       return;
     }
-    if (!aiConfig.apiKey.trim()) {
+    if (aiConfig.provider !== 'ollama' && !aiConfig.apiKey.trim()) {
       showToast('請先貼上 API Key 再測試！');
       return;
     }
