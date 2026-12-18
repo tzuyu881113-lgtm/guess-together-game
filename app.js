@@ -1630,7 +1630,7 @@
         type: 'object', properties: { answer: { type: 'string', enum: ['是', '不是', '未交代'] } }, required: ['answer'],
       };
       const answer = JSON.parse(await callLocalAi(
-        '根據故事真相判斷問題。問題內容與真相相符回答是，矛盾回答不是，真相沒有足夠資訊回答未交代。注意否定詞和人物，不可附和問題。真相：' + (state.settings.gameType === 'turtle' ? question.truth : source),
+        '根據故事真相合理推論判斷問題。相符回答「是」，不符、矛盾或真相中未發生（例如問有沒有死人但沒死人）回答「不是」。除非問題完全無關故事或不是是非題，否則盡量回答「是」或「不是」，不要輕易選「未交代」。注意否定詞和人物，不可附和問題。真相：' + (state.settings.gameType === 'turtle' ? question.truth : source),
         inputs, 100, answerFormat));
       assessment = answer.answer;
       judgeCalls += 1;
