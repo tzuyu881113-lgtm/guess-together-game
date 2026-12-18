@@ -1645,7 +1645,7 @@
       }, required: ['progress', 'direction'],
     };
     const progress = JSON.parse(await callLocalAi(
-      '比較玩家推理與故事的核心真相。所有核心原因都解釋才是已解開；只解釋部分核心原因是部分命中；僅提到一般細節或原因錯誤是尚未命中。不要要求非關鍵枝節。部分命中時direction只指出還缺哪個面向，其他情況留空。\n' + source + '\n核心要素：' + (question.keyFacts || [question.answer]).join('；'),
+      '比較玩家推理與故事的核心真相。只要玩家已經說出關鍵物品、關鍵原因或主要真相（不需一字不漏），就選「已解開」；只猜到一點方向或相關詞彙才選「部分命中」；原因錯誤或無關是「尚未命中」。不要要求非關鍵枝節。部分命中時direction用10字內指出還缺什麼，其他情況留空。\n' + source + '\n核心要素：' + (question.keyFacts || [question.answer]).join('；'),
       `之前的玩家推理（可能有錯，需核對）：${recentGuesses || '無'}\n本次推理：${inputs}`, 140, progressFormat));
     judgeCalls += 1;
     if (!['尚未命中', '部分命中', '已解開'].includes(progress.progress)) throw new Error('本地 AI 未提供有效的破案判斷');
