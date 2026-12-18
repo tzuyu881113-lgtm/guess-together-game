@@ -342,7 +342,7 @@
       (aiConfig.provider !== 'offline' && aiConfig.apiKey.trim().length > 5);
   }
 
-  async function callLocalAi(systemPrompt, userPrompt, numPredict) {
+  async function callLocalAi(systemPrompt, userPrompt, numPredict, formatOverride = null) {
     let res;
     try {
       res = await fetch('http://127.0.0.1:11434/api/chat', {
@@ -353,19 +353,18 @@
           model: aiConfig.model,
           stream: false,
           think: false,
-          format: numPredict > 500 ? 'json' : {
+          format: formatOverride || (numPredict > 500 ? 'json' : {
             type: 'object',
             properties: {
               check: { type: 'string', maxLength: 60 },
               verdict: { type: 'string', enum: ['yes', 'no', 'partial', 'irrelevant', 'close', 'solved'] },
-              heat: { type: 'number', minimum: 0, maximum: 100 },
               hint: { type: 'string', enum: ['', '還差事件動機', '還差人物身分', '還差人物關係', '還差物品用途', '還差事件順序', '還差發生方式', '還差現場環境', '還差關鍵因果'] },
             },
-            required: ['check', 'verdict', 'heat', 'hint'],
+            required: ['check', 'verdict', 'hint'],
             additionalProperties: false,
-          },
+          }),
           keep_alive: '30m',
-          options: { temperature: numPredict > 500 ? 0.8 : 0, num_predict: numPredict, num_ctx: 4096 },
+          options: { temperature: numPredict > 500 ? 0.8 : 0, num_predict: numPredict, num_ctx: numPredict > 500 ? 4096 : 2048, ...(formatOverride ? { presence_penalty: 0, repeat_penalty: 1 } : {}) },
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -469,8 +468,13 @@
     localNote.classList.toggle('hidden', provider !== 'ollama');
 
     if (provider === 'ollama') {
-      modelSelectEl.innerHTML = '<option value="qwen3:8b">Qwen3 8B（本地文字模型）</option>';
-      aiConfig.model = 'qwen3:8b';
+      const localModels = ['qwen3.5:4b', 'qwen3:8b'];
+      modelSelectEl.innerHTML = '<option value="qwen3.5:4b">Qwen3.5 4B</option><option value="qwen3:8b">Qwen3 8B</option>';
+      if (localStorage.getItem('gt_local_model_version') !== 'qwen35' || !localModels.includes(aiConfig.model)) {
+        aiConfig.model = 'qwen3.5:4b';
+        localStorage.setItem('gt_ai_model', aiConfig.model);
+      }
+      localStorage.setItem('gt_local_model_version', 'qwen35');
     } else if (provider === 'gemini') {
       modelSelectEl.innerHTML = `
         <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最新最省）</option>
@@ -1568,7 +1572,7 @@
     if (useRealAi) {
       try {
         result = await callAiHostApi(batch, q);
-        state.aiCallCount += 1;
+        state.aiCallCount += result.aiCalls ?? 1;
       } catch (err) {
         console.warn('AI call failed, falling back to offline host:', err);
         showToast(`AI 連線異常（可點上方「API 設定」更換 Key，已暫時切換離線主持）：${err.message || '請檢查 Key'}`);
@@ -1602,7 +1606,60 @@
     renderChat();
   }
 
+  async function callQwen35Host(batch, question) {
+    const inputs = batch.map((entry) => entry.text).join('；');
+    const wantsDirection = /還(?:差|缺)什麼|往哪(?:裡)?想|接下來(?:怎麼|往哪)|方向(?:對|正確)嗎/.test(inputs);
+    const source = state.settings.gameType === 'turtle'
+      ? `湯面：${question.surface}\n真相：${question.truth}`
+      : `秘密答案：${question.answer}；分類：${question.category}；特徵：${(question.tags || []).join('、')}`;
+    const recentGuesses = state.messages.filter((m) => m.type === 'guess').slice(-6).map((m) => m.text).join('；');
+    let judgeCalls = 0;
+    const resultFor = (verdict, hint = '') => {
+      const result = parseAiJson(JSON.stringify({ verdict, hint, heat: state.heat }));
+      result.aiCalls = judgeCalls;
+      if (verdict !== 'close' && verdict !== 'solved') {
+        result.heat = Math.max(state.heat, Math.min(70, state.heat + (verdict === 'yes' ? 4 : verdict === 'partial' ? 1 : 0)));
+      }
+      return result;
+    };
+    if (state.settings.gameType === 'twentyq' && isExactTwentyQMatch(inputs, question)) return resultFor('solved');
+    const simpleQuestion = inputs.length < 32 && /[?？]|嗎|呢|是不是|是否|有沒有/.test(inputs);
+    let assessment = '是';
+    if (!wantsDirection) {
+      const answerFormat = {
+        type: 'object', properties: { answer: { type: 'string', enum: ['是', '不是', '未交代'] } }, required: ['answer'],
+      };
+      const answer = JSON.parse(await callLocalAi(
+        '根據故事真相判斷問題。問題內容與真相相符回答是，矛盾回答不是，真相沒有足夠資訊回答未交代。注意否定詞和人物，不可附和問題。真相：' + (state.settings.gameType === 'turtle' ? question.truth : source),
+        inputs, 100, answerFormat));
+      assessment = answer.answer;
+      judgeCalls += 1;
+      if (!['是', '不是', '未交代'].includes(assessment)) throw new Error('本地 AI 未提供有效的事實判斷');
+      if (assessment === '不是') return resultFor('no');
+      if (assessment === '未交代') return resultFor('irrelevant');
+    }
+    const progressFormat = {
+      type: 'object', properties: {
+        progress: { type: 'string', enum: ['尚未命中', '部分命中', '已解開'] },
+        direction: { type: 'string', enum: ['', '還差事件動機', '還差人物身分', '還差人物關係', '還差物品用途', '還差事件順序', '還差發生方式', '還差現場環境', '還差關鍵因果'] },
+      }, required: ['progress', 'direction'],
+    };
+    const progress = JSON.parse(await callLocalAi(
+      '比較玩家推理與故事的核心真相。所有核心原因都解釋才是已解開；只解釋部分核心原因是部分命中；僅提到一般細節或原因錯誤是尚未命中。不要要求非關鍵枝節。部分命中時direction只指出還缺哪個面向，其他情況留空。\n' + source + '\n核心要素：' + (question.keyFacts || [question.answer]).join('；'),
+      `之前的玩家推理（可能有錯，需核對）：${recentGuesses || '無'}\n本次推理：${inputs}`, 140, progressFormat));
+    judgeCalls += 1;
+    if (!['尚未命中', '部分命中', '已解開'].includes(progress.progress)) throw new Error('本地 AI 未提供有效的破案判斷');
+    if (wantsDirection && progress.progress === '已解開') return { verdict: 'help', heat: state.heat, aiCalls: judgeCalls, reply: '你已掌握核心，可以直接說出完整推理。' };
+    if (progress.progress === '已解開') return resultFor('solved');
+    if (progress.progress === '部分命中' && (!simpleQuestion || wantsDirection)) return resultFor('close', progress.direction || '還差關鍵因果');
+    if (wantsDirection) return { verdict: 'help', heat: state.heat, aiCalls: judgeCalls, reply: '目前還沒有足夠的核心線索，可以先針對題目問是非題。' };
+    return resultFor('yes');
+  }
+
   async function callAiHostApi(batch, question) {
+    if (aiConfig.provider === 'ollama' && aiConfig.model === 'qwen3.5:4b') {
+      return callQwen35Host(batch, question);
+    }
     const recentHistory = state.messages
       .filter((m) => m.type === 'guess' || m.type === 'ai')
       .slice(-6)
